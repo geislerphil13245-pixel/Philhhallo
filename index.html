@@ -141,7 +141,7 @@ function evaluate(res){ // höchster zuerst: weniger Würfe, dann früher
  return{hi:s[0],lo:s[s.length-1]};
 }
 const die3=()=>[1,1,1].map(v=>({v,out:false}));
-function newS(){const n=S.names.length;S.g={single:!!S.single,half:1,stock:13,chips:Array(n).fill(0),act:[...Array(n).keys()],losers:[]};round(0)}
+function newS(){const n=S.names.length;S.g={single:!!S.single,half:1,stock:13,chips:Array(n).fill(0),act:[...Array(n).keys()],losers:[]};round(Math.max(0,S.names.indexOf(S.last)))} // der letzte Verlierer fängt an
 function round(start){const g=S.g,k=Math.max(0,g.act.indexOf(start));g.order=[...g.act.slice(k),...g.act.slice(0,k)];g.i=0;g.limit=3;g.res=[];g.shown=false;g.phase='play';g.msg='';turn()}
 function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null;g.full=true}
 function finish(blind){
@@ -153,7 +153,7 @@ function finish(blind){
  if(hi.r===900){g.chips.fill(0);g.chips[lo.p]=13;g.stock=0;g.msg=`${N[hi.p]} hat Schock aus. ${N[lo.p]} bekommt alle 13 Deckel.`}
  else if(g.stock){n=Math.min(hi.n,g.stock);g.stock-=n;g.chips[lo.p]+=n;g.msg=`${N[hi.p]} hat ${hi.t}. ${N[lo.p]} bekommt ${deck(n)} aus der Mitte.`}
  else{n=Math.min(hi.n,g.chips[hi.p]);g.chips[hi.p]-=n;g.chips[lo.p]+=n;g.msg=`${N[hi.p]} hat ${hi.t} und gibt ${deck(n)} an ${N[lo.p]}.`}
- g.next=lo.p;g.phase='round';
+ g.next=lo.p;S.last=N[lo.p];g.phase='round';
  if(!g.stock)g.act=g.act.filter(p=>g.chips[p]>0);
  if(g.chips[lo.p]===13){
   g.losers.push(lo.p);

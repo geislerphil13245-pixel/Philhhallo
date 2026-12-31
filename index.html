@@ -266,7 +266,9 @@ function setOpen(o){
   if(rolling){rolling=false;E=0;rolled()}
   if(o&&S.game==='s'&&g.phase==='play'&&g.safe&&g.ready)backIn();
   if(o&&g.shaken){g.shaken=false;if(S.game==='s'){g.throws++;g.must=false;g.ready=false}else g.phase='look'}
-  else if(o&&S.game==='m'&&g.phase==='pass')g.phase='reveal';
+  else if(o&&S.game==='m'&&g.phase==='pass'){ // aufgedeckt: Klang wie beim Schocken, beim echten Meier das große Finale. Heimliches Gucken bleibt still
+   g.phase='reveal';const v=g.dice.map(d=>d.v),k=v[0]+v[1];if(!klang('auf',k))sound(1,900);if(k===3)setTimeout(()=>klang('ende'),750);
+  }
   if(o)g.seen=true;
   if(!o&&S.game==='s'&&g.phase!=='play')g.shown=true;
   if(!o&&S.game==='m'&&g.phase==='look'){g.phase='pass';g.by=g.turn;g.turn=mnext(g.turn)}

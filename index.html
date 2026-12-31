@@ -82,7 +82,7 @@ details p{margin-bottom:10px}
  <button id="go"></button>
  <button id="full" class="q" hidden>Vollbild</button><p id="note"></p>
  <details><summary>So zählt die App</summary>
- <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
+ <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Als Straße zählen nur 1 2 3 und 4 5 6, und nur, wenn alle drei Würfel aus einem Wurf kommen. Zusammengewürfelt zählt sie wie jede andere Zahl. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
  <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
  <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Nach dem Aufdecken könnt ihr antippen, wer verloren hat. Liegt ein echter Meier (2 1) drunter und der Zweifler verliert, kostet das zwei Leben.</p></details>
 </div></div>
@@ -124,26 +124,26 @@ const btn=(txt,f,c)=>{const b=el('button',txt,c);b.onclick=f;return b};
 const deck=n=>n===1?'1 Deckel':n+' Deckel';
 
 /* ---------- Regeln Schocken ---------- */
-function rate(d){
+function rate(d,full){ // full: alle drei Würfel kamen aus einem einzigen Wurf
  const a=[...d].sort((x,y)=>y-x),k=a.join('');
  if(k==='111')return{r:900,n:13,t:'Schock aus'};
  if(k==='421')return{r:800,n:7,t:'Jule'};
  if(a[1]===1)return{r:700+a[0],n:a[0],t:'Schock '+a[0]};
  if(a[0]===a[2])return{r:600+a[0],n:3,t:'General '+a[0]};
- if(a[0]===a[1]+1&&a[1]===a[2]+1)return{r:500+a[0],n:2,t:'Straße '+[...a].reverse().join(' ')};
+ if(full!==false&&(k==='321'||k==='654'))return{r:500+a[0],n:2,t:'Straße '+[...a].reverse().join(' ')};
  return{r:+k/10,n:1,t:a.join(' ')};
 }
 function evaluate(res){ // höchster zuerst: weniger Würfe, dann früher
- const s=res.map((x,i)=>({...x,i,...rate(x.d)})).sort((a,b)=>b.r-a.r||a.t0-b.t0||a.i-b.i);
+ const s=res.map((x,i)=>({...x,i,...rate(x.d,x.full)})).sort((a,b)=>b.r-a.r||a.t0-b.t0||a.i-b.i);
  return{hi:s[0],lo:s[s.length-1]};
 }
 const die3=()=>[1,1,1].map(v=>({v,out:false}));
 function newS(){const n=S.names.length;S.g={half:1,stock:13,chips:Array(n).fill(0),act:[...Array(n).keys()],losers:[]};round(0)}
 function round(start){const g=S.g,k=Math.max(0,g.act.indexOf(start));g.order=[...g.act.slice(k),...g.act.slice(0,k)];g.i=0;g.limit=3;g.res=[];g.shown=false;g.phase='play';g.msg='';turn()}
-function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null}
+function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null;g.full=true}
 function finish(blind){
  const g=S.g;if(g.phase!=='play'||!g.throws||g.must)return;
- g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),t0:g.throws,blind:blind===true});
+ g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),t0:g.throws,full:g.full,blind:blind===true});
  if(g.i===0)g.limit=g.throws;
  if(++g.i<g.order.length)return turn();
  const{hi,lo}=evaluate(g.res),N=S.names;let n;g.pre={stock:g.stock,chips:[...g.chips]};g.to=lo.p;
@@ -188,7 +188,7 @@ function canShake(){
  return g.phase==='roll'||g.phase==='pass'||g.phase==='reveal';
 }
 function rolled(){
- const g=S.g;inCup().forEach(d=>d.v=1+rnd(6));
+ const g=S.g;g.full=inCup().length===g.dice.length;inCup().forEach(d=>d.v=1+rnd(6));
  g.shaken=true;scatter();if(S.game==='m'){g.phase='roll';g.note='';g.by=null}
  if(S.game==='s'&&g.throws+1>=g.limit){ // letzter Wurf bleibt verdeckt, gleich weiter zum Nächsten
   const p=g.order[g.i];g.throws++;g.shaken=false;g.must=false;finish(true);
@@ -327,7 +327,7 @@ function ui(){
    h=g.shaken?'Aufklappen':`${N[p]}: ${g.throws?inCup().length+(inCup().length===1?' Würfel ':' Würfel '):''}schütteln`;
    if(g.hand!=null&&!g.ready){T=`${N[p]} ist dran`;X=`Der letzte Wurf von ${N[g.hand]} bleibt bis zum Ende der Runde verdeckt.`;A.push(btn(`Los, ${N[p]}`,act(()=>g.ready=true)))}
    if(!g.ready&&g.throws){
-    const r=rate(g.dice.map(d=>d.v)),left=g.throws<g.limit,n=inCup().length;T=`${N[p]}: ${r.t}`;X=`Wurf ${g.throws} von ${g.limit}`;
+    const r=rate(g.dice.map(d=>d.v),g.full),left=g.throws<g.limit,n=inCup().length;T=`${N[p]}: ${r.t}`;X=`Wurf ${g.throws} von ${g.limit}`;
     if(left&&n)A.push(btn(n===3?'Alle nochmal würfeln':n===1?'1 Würfel nochmal':n+' Würfel nochmal',act(()=>g.ready=true),'q'));
     if(left&&g.dice.filter(d=>d.v===6).length>1)A.push(btn('Sechsen zur Eins drehen',act(sixes),'q'));
     A.push(btn(nx===undefined?'Stehen lassen, alle aufdecken':left?`Stehen lassen, ${N[nx]} ist dran`:`Weiter, ${N[nx]} ist dran`,act(finish)));
@@ -361,7 +361,7 @@ function ui(){
   const r=s&&g.res.find(x=>x.p===i),c=s?g.chips[i]:g.lives[i],k=el('div',null,'dk'+(s?'':' l'));
   for(let j=0;j<c;j++)k.append(el('i'));
   k.setAttribute('aria-label',s?deck(c):c+' Leben');k.setAttribute('role','img');
-  li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d).t} in ${r.t0}`):s?'':c?'':'raus'),k);return li}));
+  li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d,r.full).t} in ${r.t0}`):s?'':c?'':'raus'),k);return li}));
  $('dice').replaceChildren(...(tappable()?g.dice.map((d,i)=>{const b=btn('',act(()=>{d.out=!d.out;sound(.8,700,.06)}),'die');b.setAttribute('aria-label',`Würfel ${d.v} ${d.out?'zurücklegen':'rauslegen'}`);b.dataset.i=i;b.hidden=!!S.ones&&d.v!==1&&!d.out;return b}):[]));
 }
 $('r0').onclick=act(()=>S.ones=false);$('r1').onclick=act(()=>S.ones=true);
@@ -482,7 +482,7 @@ function scene3d(){
   g.res.forEach((x,i)=>{const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),cx=(i%cols-(inRow-1)/2)*gap,cz=(row-(rows-1)/2)*7.5-.3,c=cup.clone(true),top=c.children[lid.parent.children.indexOf(lid)];
    c.visible=true;top.material=topMat(S.names[x.p]);c.position.set(cx,0,cz);c.rotation.y=0;party.add(c);
    const a0=Math.random()*6.3,ds=x.d.map((v,j)=>{const m=new THREE.Mesh(dg,mats),a=a0+j*2.094;m.castShadow=m.receiveShadow=true;m.position.set(cx+Math.sin(a)*1,.5,cz+Math.cos(a)*1);m.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),(Math.random()-.5)*1.2).multiply(new THREE.Quaternion().setFromUnitVectors(NV[v],new THREE.Vector3(0,1,0)));m.visible=false;party.add(m);return m});
-   const e=el('div');e.append(el('b',S.names[x.p]),el('span',rate(x.d).t+(x.t0>1?`, ${x.t0} Würfe`:', 1 Wurf')));e.hidden=true;P9.push({c,top,ds,e,cx,cz,x,up:false})});
+   const e=el('div');e.append(el('b',S.names[x.p]),el('span',rate(x.d,x.full).t+(x.t0>1?`, ${x.t0} Würfe`:', 1 Wurf')));e.hidden=true;P9.push({c,top,ds,e,cx,cz,x,up:false})});
   $('labels').replaceChildren(...P9.map(o=>o.e));P9.moves=buildChips(g);
  }
  function partyFrame(g,t){

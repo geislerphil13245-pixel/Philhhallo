@@ -296,16 +296,52 @@ function wakeAudio(){
 }
 const buf={w:[],t:[]}; // w: Würfel an Würfel, t: Würfel auf Holz
 function decode(c){for(const k in KLANG)KLANG[k].forEach((x,i)=>{const d=Uint8Array.from(atob(x),q=>q.charCodeAt(0));c.decodeAudioData(d.buffer,b=>buf[k][i]=b,()=>{})})}
-function play(c,to,t,k,vol,rate,cut){
+function play(c,to,t,k,vol,rate,cut,pan){
  const l=buf[k].filter(Boolean);if(!l.length)return hit(c,to,t,vol,k==='w'?1700:800,.05);
  const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=l[Math.random()*l.length|0];s.playbackRate.value=rate*(.9+Math.random()*.22);g.gain.value=vol;f.type='lowpass';f.frequency.value=cut||16000;
- s.connect(f).connect(g).connect(to);s.start(t);
+ s.connect(f).connect(g);if(pan&&c.createStereoPanner){const q=c.createStereoPanner();q.pan.value=Math.max(-.8,Math.min(.8,pan));g.connect(q).connect(to)}else g.connect(to);s.start(t);
 }
-function rattle(c,to,t,e){ // drei Würfel im Lederbecher: Klackern, dazu dumpfe Schläge an die Wand
- for(let i=0,n=2+rnd(3);i<n;i++)play(c,to,t+Math.random()*.05,'w',(.2+Math.random()*.26)*e,.5,2100);
- if(Math.random()<.65)play(c,to,t+Math.random()*.04,'t',(.4+Math.random()*.35)*e,.6,620);
+/* Würfel im Becher: kleine Physik, vom Bewegungssensor angetrieben.
+   Achsen wie auf dem Bildschirm: x links/rechts, y Becherboden (oben) / Öffnung (unten), z vorn/hinten */
+const BOX=[.028,.036,.028],RD=.0105;let bits=[];
+function cupSim(a,dt,n,emit){
+ while(bits.length<n)bits.push({p:[(Math.random()-.5)*.03,-.03,(Math.random()-.5)*.03],v:[0,0,0]});bits.length=n;
+ const N=4,h=dt/N;
+ for(let q=0;q<N;q++){
+  for(const b of bits)for(let i=0;i<3;i++){b.v[i]=(b.v[i]+a[i]*h)*(1-.8*h);b.p[i]+=b.v[i]*h;
+   if(Math.abs(b.p[i])>BOX[i]){const m=Math.sign(b.p[i]),v=Math.abs(b.v[i]);b.p[i]=m*BOX[i];if(b.v[i]*m>0){b.v[i]*=-.34-.12*Math.random();for(let j=0;j<3;j++)if(j!==i)b.v[j]=v>.13?b.v[j]*.88+(Math.random()-.5)*v*.35:Math.sign(b.v[j])*Math.max(0,Math.abs(b.v[j])-Math.abs(a[i])*.22*h);if(v>.13)emit('xyz'[i]+(m>0?'+':'-'),v,b.p[0]/BOX[0])}}}
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=bits[i],B=bits[j],d=[0,1,2].map(k=>B.p[k]-A.p[k]),l=Math.hypot(...d)||1e-4;if(l>=RD*2)continue;
+   const u=d.map(x=>x/l),v=[0,1,2].reduce((s,k)=>s+(A.v[k]-B.v[k])*u[k],0),o=(RD*2-l)/2;for(let k=0;k<3;k++){A.p[k]-=u[k]*o;B.p[k]+=u[k]*o}
+   if(v>0){for(let k=0;k<3;k++){A.v[k]-=u[k]*v*.72;B.v[k]+=u[k]*v*.72}if(v>.12)emit('dd',v,(A.p[0]+B.p[0])/2/BOX[0])}}
+ }
 }
-function slam(c,to,t){hit(c,to,t,.95,130,.16);play(c,to,t,'t',.8,.45,900);for(let i=0;i<4;i++)play(c,to,t+.02+Math.random()*.11,i%2?'w':'t',.3-i*.05,.65,2400)}
+// Klang je Aufprallstelle: [Probe, Tonhöhe, Dumpfheit in Hz, Lautstärke, tiefer Ton in Hz]
+const SPOT={'x-':['t',.7,1250,.62],'x+':['t',.84,1600,.62],'y+':['t',.48,640,.95,165],'y-':['t',1.02,3100,.6],'z+':['w',.6,2700,.62],'z-':['t',.62,1150,.6,150],dd:['w',.74,3600,.42]};
+const TON={kneipe:[1,1],future:[1.3,1.7],stein:[.8,2],horn:[1.12,1.6],silvester:[1.08,1.35],casino:[1,1.1],albanien:[.88,.62],ranzig:[.92,.75]};
+const ton=()=>TON[S.theme]||TON.kneipe;
+let hitT={};
+function knock(c,to,t,where,v,pan){
+ const [k,rate,cut,vol,low]=SPOT[where],[tr,tc]=ton(),g=Math.min(1,(v/1.5)**1.25)*vol,hard=Math.min(1.5,.7+v*.4); // härter = heller
+ play(c,to,t,k,g,rate*tr,cut*tc*hard,pan*.6);
+ if(k==='t'&&v>.7)play(c,to,t+.002,'w',g*.22,.55*tr,2300*tc*hard,pan*.6);
+ if(low&&v>.6)thump(c,to,t,low*(.92+Math.random()*.16),g*.26,.04);
+}
+function thump(c,to,t,f,vol,len){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.02);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len*2);o.connect(g).connect(to);o.start(t);o.stop(t+len*2+.01)}
+// Aufschlag: Becher auf den Tisch, danach hüpfen und kullern die Würfel darunter aus
+function slam(c,to,t,n=3,force=1,dir=0){
+ const f=Math.max(.55,Math.min(1.25,force)),[tr,tc]=ton(),stone=S.theme==='albanien'||S.theme==='stein'?1.5:1;
+ thump(c,to,t,118,.3*f,.055);play(c,to,t,'t',.6*f,.7*tr,1900*stone,dir*.3);play(c,to,t+.012,'t',.36*f,.95*tr,2600*stone,-dir*.3);
+ for(let i=0;i<n;i++){let q=t+.018+Math.random()*.035,gap=.075+Math.random()*.05+f*.02,v=.95*f*(.8+Math.random()*.4),r=.86+Math.random()*.4,pan=dir*.4+(Math.random()-.5)*.7;
+  for(let k=0;k<11&&v>.03;k++){play(c,to,q,k%3===2?'w':'t',v,(k%3===2?.72:r)*(1+k*.03)*tr,(4200-k*200)*stone,pan);q+=gap;gap*=.72+Math.random()*.15;v*=.68+Math.random()*.13;if(gap<.012)break}
+  for(let k=0,m=2+rnd(3);k<m;k++)play(c,to,q+.03+k*(.028+Math.random()*.03),'t',.2*f/(k+1),1.15*tr,3200*stone,pan)} // letztes Kippeln
+ for(let k=1;k<n;k++)play(c,to,t+.05+Math.random()*.16,'w',.24*f,.8*tr,3400*tc,(Math.random()-.5)*.6);
+}
+let simT=0,power=0,swing=0;
+function feel(x,y,z,dt){ // Beschleunigung, die die Würfel im Becher spüren
+ const now=performance.now();if(!canShake()||S.g&&S.g.shaken&&!rolling&&Math.hypot(x,y,z)<13){return}
+ power=Math.max(power*.985,Math.hypot(x,y,z)-9.8);if(Math.abs(x)>6)swing=Math.sign(x);
+ cupSim([x,y,z],dt,inCup().length,(w,v,pan)=>{if(!on()||now-(hitT[w]||0)<(w==='dd'?16:24))return;hitT[w]=now;knock(ac,out,ac.currentTime,w,v,pan)});
+}
 const on=()=>ac&&ac.state==='running'&&!S.mute;
 function sound(vol,f){if(on())play(ac,out,ac.currentTime,f>=1400?'w':'t',Math.min(1,vol)*.6,f<400?.55:.8,3000)}
 function kick(m){
@@ -313,10 +349,10 @@ function kick(m){
  E=Math.min(1,E+m);const t=performance.now();
  if(E>.35)rolling=true;
  if(ac&&ac.state!=='running')wakeAudio();
- if(rolling&&t-lastHit>45){lastHit=t;if(on())rattle(ac,out,ac.currentTime,.7+E*.5)}
+ if(rolling&&t-lastHit>45){lastHit=t}
  wake();
 }
-function settle(){rolling=false;E=0;rolled();if(on())slam(ac,out,ac.currentTime)}
+function settle(){const n=inCup().length;rolling=false;E=0;rolled();if(on())slam(ac,out,ac.currentTime,n,.6+power/45,swing);power=0}
 let swx=0,swy=0,ax=0,ay=0;
 function onMotion(e){
  const a=e.acceleration&&e.acceleration.x!=null?e.acceleration:null,g=e.accelerationIncludingGravity;
@@ -328,6 +364,10 @@ function onMotion(e){
  if(S.g&&!rolling&&(S.game==='s'?S.g.safe&&S.g.phase==='play':S.g.phase==='pass'||S.g.phase==='reveal')){
   const n=performance.now();if(m>7){if(pv0&&pv0[0]*x+pv0[1]*y+pv0[2]*z<0)flips.push(n);pv0=[x,y,z]}
   flips=flips.filter(q=>n-q<1500);if(n-closedAt<900||flips.length<4)return;
+ }
+ { // Bildschirmdrehung und Vorzeichen (Apple andersherum) herausrechnen
+  const now=e.timeStamp||performance.now(),dt=Math.min(.04,Math.max(.004,(now-simT)/1000||.016));simT=now;
+  if(g&&g.x!=null){const s=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?1:-1,w=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180,X=g.x*s,Y=g.y*s;feel(X*Math.cos(w)-Y*Math.sin(w),X*Math.sin(w)+Y*Math.cos(w),g.z*s,dt)}
  }
  if(m>5.5){ax=Math.max(-1,Math.min(1,x/18));ay=Math.max(-1,Math.min(1,y/18));kick(Math.min(.35,m/45))}
 }
@@ -357,7 +397,7 @@ async function enable(){
 const WHY={app:'In der Claude-App ist der Bewegungssensor gesperrt. Öffne die Seite in Safari. Bis dahin: Becher antippen.',nein:'Das iPhone hat die Bewegung abgelehnt. Schließ Safari ganz, öffne die Seite neu und tippe auf „Erlauben“.',still:'Es kommt noch keine Bewegung an. Tippe noch einmal auf „Schütteln einschalten“.',kein:'Dieses Gerät hat keinen Bewegungssensor. Tippe den Becher an.'};
 $('shake').onclick=e=>{e.stopPropagation();enable()};
 addEventListener('click',e=>{wakeAudio();if(S.play&&!live&&!tapMode&&e.target.id!=='shake')enable()},true);
-$('cup').onclick=()=>{const m=S.g;if(!tapMode&&S.game==='m'&&m&&m.phase==='reveal'&&m.by!=null&&!open){[m.turn,m.by]=[m.by,m.turn];save();ui();return}if(!tapMode||!canShake()||rolling)return;let n=0;const id=setInterval(()=>{ax=Math.random()*2-1;ay=Math.random()*2-1;kick(.4);if(++n>9)clearInterval(id)},75)};
+$('cup').onclick=()=>{const m=S.g;if(!tapMode&&S.game==='m'&&m&&m.phase==='reveal'&&m.by!=null&&!open){[m.turn,m.by]=[m.by,m.turn];save();ui();return}if(!tapMode||!canShake()||rolling)return;let n=0;const id=setInterval(()=>{ax=Math.random()*2-1;ay=Math.random()*2-1;const sx=(n%2?1:-1)*(16+Math.random()*14),sy=(Math.random()-.5)*34;for(let q=0;q<4;q++)setTimeout(()=>feel(sx,sy-6,(Math.random()-.5)*12,.018),q*18);kick(.4);if(++n>9)clearInterval(id)},75)};
 $('lift').onclick=()=>{manual=!open;measure()};// „weiter“ steht immer da, wirkt aber nur für den, der keine Deckel mehr hat
 let nag=0;
 $('next').onclick=()=>{const g=S.g;if(!g||rolling||g.shaken)return;if(g.safe){advance();save()}else{nag=Date.now();setTimeout(ui,2300)}ui()};

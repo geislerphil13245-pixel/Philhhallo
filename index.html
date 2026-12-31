@@ -325,10 +325,10 @@ function ui(){
   M=['Erste Hälfte','Zweite Hälfte','Finale'][g.half-1]+(g.stock?`, noch ${deck(g.stock)} in der Mitte`:', die Mitte ist leer');
   if(g.phase==='play'){
    h=g.shaken?'Aufklappen':`${N[p]}: ${g.throws?inCup().length+(inCup().length===1?' Würfel ':' Würfel '):''}schütteln`;
-   if(g.hand!=null&&!g.ready){T=`${N[p]} ist dran`;X=`Der letzte Wurf von ${N[g.hand]} bleibt bis zum Ende der Runde verdeckt.`;A.push(btn(`Los, ${N[p]}`,act(()=>g.ready=true)))}
+   if(g.hand!=null&&!g.ready&&!g.throws){T=`${N[p]} ist dran`;X=`Der letzte Wurf von ${N[g.hand]} bleibt bis zum Ende der Runde verdeckt.`;A.push(btn(`Los, ${N[p]}`,act(()=>{g.ready=true;g.hand=null})))}
    if(!g.ready&&g.throws){
     const r=rate(g.dice.map(d=>d.v),g.full),left=g.throws<g.limit,n=inCup().length;T=`${N[p]}: ${r.t}`;X=`Wurf ${g.throws} von ${g.limit}`;
-    if(left&&n)A.push(btn(n===3?'Alle nochmal würfeln':n===1?'1 Würfel nochmal':n+' Würfel nochmal',act(()=>g.ready=true),'q'));
+    if(left&&n)A.push(btn(n===3?'Mit 3 Würfeln weiterwürfeln':n===1?'Mit 1 Würfel weiterwürfeln':`Mit ${n} Würfeln weiterwürfeln`,act(()=>g.ready=true),'q'));
     if(left&&g.dice.filter(d=>d.v===6).length>1)A.push(btn('Sechsen zur Eins drehen',act(sixes),'q'));
     A.push(btn(nx===undefined?'Stehen lassen, alle aufdecken':left?`Stehen lassen, ${N[nx]} ist dran`:`Weiter, ${N[nx]} ist dran`,act(finish)));
    }

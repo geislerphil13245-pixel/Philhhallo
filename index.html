@@ -19,6 +19,7 @@ body{color-scheme:dark;background:#5b1712;color:#fbeedd;font:500 17px/1.4 Ale,"T
 /* Beim Zuklappen nie Würfel zeigen: greift schon mit der neuen Bildschirmgröße, bevor das Skript läuft */
 .blind #stage canvas{visibility:hidden}
 @media(max-width:700px) and (max-height:700px){.auto.open #stage canvas{visibility:hidden}}
+#turn{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));white-space:nowrap}
 #labels div{position:absolute;transform:translate(-50%,0);text-align:center;line-height:1.15;padding:6px 14px;border-radius:10px;background:#2a120acc;pointer-events:none;white-space:nowrap}
 #labels b{display:block;font:700 24px/1.1 Gotisch,Georgia,serif}
 #labels .hi{background:#fbeedd;color:#4a110d}#labels .lo{background:#c23a22}
@@ -39,6 +40,7 @@ button:disabled{opacity:.45;cursor:default}
 #cup:focus-visible{outline-offset:-6px}
 #hint{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000;pointer-events:none}
 #lift,#stand{position:absolute;z-index:1;top:max(14px,env(safe-area-inset-top));background:#2a120acc;color:#fbeedd}#lift{right:max(14px,env(safe-area-inset-right))}#stand{left:max(14px,env(safe-area-inset-left))}
+.die[hidden]{display:none}
 .die{position:absolute;transform:translate(-50%,-50%);background:none;padding:0;width:112px;height:112px;border-radius:18px}
 #list{list-style:none;margin:0;padding:0}
 #list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:8px 10px;border-radius:8px}
@@ -59,6 +61,7 @@ button:disabled{opacity:.45;cursor:default}
 .two button{background:#7a2a20;color:#fbeedd;text-align:left;padding:12px 16px;font-weight:500}
 .two b{display:block;font:700 28px/1.1 Gotisch,Georgia,serif}
 .two button[aria-pressed=true]{background:#fbeedd;color:#4a110d}
+#rule{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}#rule[hidden]{display:none}#rule button[aria-pressed=true]{background:#fbeedd;color:#4a110d}
 form{display:flex;gap:10px}
 input{flex:1;font-size:17px;min-height:48px;border:0;border-radius:8px;padding:0 14px;background:#fff6ea;color:#33100b;-webkit-user-select:text;user-select:text}
 #names button{background:#7a2a20;color:#fbeedd}
@@ -67,19 +70,20 @@ details{max-width:65ch}summary{min-height:44px;display:flex;align-items:center;c
 details p{margin-bottom:10px}
 </style></head><body class="setup">
 <div id="app">
- <div id="stage"><button id="cup" aria-label="Becher schütteln"></button><div id="dice"></div><div id="labels"></div><p id="hint" aria-live="polite"></p><button id="stand">Stand</button><button id="shake">Schütteln einschalten</button><button id="lift">Aufklappen</button></div>
+ <div id="stage"><button id="cup" aria-label="Becher schütteln"></button><div id="dice"></div><div id="labels"></div><button id="turn" hidden></button><p id="hint" aria-live="polite"></p><button id="stand">Stand</button><button id="shake">Schütteln einschalten</button><button id="lift">Aufklappen</button></div>
  <section id="sheet" hidden><h1 id="title"></h1><p id="text" aria-live="polite"></p><div id="claims"></div><div id="acts" class="row"></div><div id="mid"></div><ul id="list"></ul><div id="foot" hidden><button id="quit">Spiel beenden</button></div></section>
 </div>
 <div id="setup"><div>
  <div id="logo"><svg viewBox="0 0 84 84" aria-hidden="true"><path d="M22 12Q42 4 62 12L74 72Q42 86 10 72Z" fill="#b8692c"/><path d="M42 8Q54 8 62 12L74 72Q60 78 42 79Z" fill="#8f4a1b"/><path d="M12 64Q42 77 72 64" fill="none" stroke="#f4d9ad" stroke-width="2" stroke-dasharray="5 4"/><path d="M42 26 56 33V49L42 56 28 49V33Z" fill="#fbeedd"/><path d="M42 40V56L56 49V33Z" fill="#d9bf9b"/><circle cx="42" cy="33" r="3" fill="#33100b"/></svg><h1>Einfach schocken</h1></div>
  <div class="two"><button id="gs"><b>Schocken</b>3 Würfel, 13 Deckel</button><button id="gm"><b>Meiern</b>2 Würfel, 6 Leben</button></div>
+ <div id="rule"><p>Rauslegen</p><div class="row"><button id="r0" class="q">Alle Würfel</button><button id="r1" class="q">Nur Einsen</button></div></div>
  <form id="add"><input id="name" maxlength="14" autocomplete="off" placeholder="Name" aria-label="Name eines Spielers"><button>Dazu</button></form>
  <div id="names" class="row"></div>
  <button id="go"></button>
  <button id="full" class="q" hidden>Vollbild</button><p id="note"></p>
  <details><summary>So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
- <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, wenn du noch einen Wurf hast.</p>
+ <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
  <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Nach dem Aufdecken könnt ihr antippen, wer verloren hat. Liegt ein echter Meier (2 1) drunter und der Zweifler verliert, kostet das zwei Leben.</p></details>
 </div></div>
 <script src="three.min.js"></script>
@@ -307,6 +311,8 @@ const act=f=>()=>{f();save();ui()};
 function ui(){
  B.className=(S.play?'':'setup ')+(open?'open ':'')+(manual===null?'auto ':'')+(blind?'blind':'');
  document.documentElement.className=S.play&&!open?'tisch':'';document.querySelector('[name=theme-color]').content=S.play&&!open?'#6e371c':'#5b1712';
+ $('rule').hidden=S.game!=='s';$('r0').setAttribute('aria-pressed',!S.ones);$('r1').setAttribute('aria-pressed',!!S.ones);
+ const six=S.g&&tappable()?S.g.dice.filter(d=>d.v===6).length:0;$('turn').hidden=six<2;$('turn').textContent=six>2?'Drei Sechsen zu zwei Einsen drehen':'Zwei Sechsen zu einer Eins drehen';
  $('gs').setAttribute('aria-pressed',S.game==='s');$('gm').setAttribute('aria-pressed',S.game==='m');
  $('names').replaceChildren(...S.names.map((n,i)=>{const b=btn(n+' ×',act(()=>S.names.splice(i,1)));b.setAttribute('aria-label',n+' entfernen');return b}));
  $('go').disabled=S.names.length<2;$('go').textContent=S.names.length<2?'Mindestens zwei Spieler eintragen':'Los geht’s';
@@ -346,7 +352,7 @@ function ui(){
  if(!live&&!tapMode)h='Einmal tippen, dann schütteln';
  $('shake').hidden=live||why==='app'||why==='kein';
  if(why&&!live)h=WHY[why];
- if(open)h=S.game==='s'&&g.phase!=='play'?(g.shown?g.msg:''):lifted()?'':'Zuklappen und schütteln';
+ if(open&&S.game==='s'&&g.must)h='Gedreht. Zuklappen und den Rest schütteln';else if(open)h=S.game==='s'&&g.phase!=='play'?(g.shown?g.msg:''):lifted()?'':'Zuklappen und schütteln';
  $('hint').textContent=T&&!open?'':h;if(T||!canShake())$('shake').hidden=true;$('stand').style.display=open||T||(S.game==='s'&&g.phase!=='play'&&!g.shown)?'none':'';$('title').textContent=T;$('text').textContent=X;
  $('acts').replaceChildren(...A);$('claims').replaceChildren(...C);$('mid').textContent=L?M:'';
  $('lift').style.display=(S.seen&&live)||(T&&!open)?'none':'';$('lift').textContent=open?'Zuklappen':'Aufklappen';
@@ -356,8 +362,10 @@ function ui(){
   for(let j=0;j<c;j++)k.append(el('i'));
   k.setAttribute('aria-label',s?deck(c):c+' Leben');k.setAttribute('role','img');
   li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d).t} in ${r.t0}`):s?'':c?'':'raus'),k);return li}));
- $('dice').replaceChildren(...(tappable()?g.dice.map((d,i)=>{const b=btn('',act(()=>{d.out=!d.out;sound(.8,700,.06)}),'die');b.setAttribute('aria-label',`Würfel ${d.v} ${d.out?'zurücklegen':'rauslegen'}`);b.dataset.i=i;return b}):[]));
+ $('dice').replaceChildren(...(tappable()?g.dice.map((d,i)=>{const b=btn('',act(()=>{d.out=!d.out;sound(.8,700,.06)}),'die');b.setAttribute('aria-label',`Würfel ${d.v} ${d.out?'zurücklegen':'rauslegen'}`);b.dataset.i=i;b.hidden=!!S.ones&&d.v!==1&&!d.out;return b}):[]));
 }
+$('r0').onclick=act(()=>S.ones=false);$('r1').onclick=act(()=>S.ones=true);
+$('turn').onclick=act(()=>{sixes();sound(.8,700)});
 $('gs').onclick=act(()=>S.game='s');$('gm').onclick=act(()=>S.game='m');
 $('add').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(v&&S.names.length<12){S.names.push(v);$('name').value='';save();ui()}};
 $('go').onclick=()=>{S.play=true;S.game==='s'?newS():newM();if(ac)ac.resume().then(()=>[0,.13,.2].forEach(t=>play(ac,out,ac.currentTime+.05+t,'t',.5,.8,3000))).catch(()=>{});save();enable();manual=null;open=big();ui()};

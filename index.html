@@ -483,10 +483,15 @@ function scene3d(){
  // Bierdeckel als Spielmarken
  const chC=cvs(128,128);{const x=chC.getContext('2d');x.fillStyle='#f3e6cc';x.fillRect(0,0,128,128);x.strokeStyle='#c23a22';x.lineWidth=11;x.beginPath();x.arc(64,64,50,0,7);x.stroke();x.fillStyle='#c23a22';x.beginPath();x.arc(64,64,17,0,7);x.fill()}
  const chS=new THREE.MeshStandardMaterial({color:0xd8c7a6,roughness:.9}),chM=[chS,new THREE.MeshStandardMaterial({map:tex(chC,1),roughness:.85}),chS],chG=new THREE.CylinderGeometry(.42,.42,.09,40);let chips=[];
- const spot=(w,i,out)=>{if(w<0)return out.set((i-6)*.62,.06+i*.012,-rows*3.75-.6);const o=P9.find(o=>o.x.p===w);return o?out.set(o.cx-2.45+i*.4,.06+i*.012,o.cz-2.7):out.set(0,-5,0)};
+ // Der Pott liegt groß am Rand (quer links, hoch oben), die Deckel der Spieler sind kleiner
+ let pWide=true,pShift=0;const BIG=1.75,partyF=()=>dist(cols*5.9+2.2+(pWide?3.6:0),rows*7.5+2.6+(pWide?0:2.4),cam.aspect);
+ const spot=(w,i,out)=>{
+  if(w<0){const h=partyF()*Math.tan(16*Math.PI/180)*2,b=h*cam.aspect,y=.08+i*.02;
+   const z=(i-6)*Math.min(1.12,(h-3)/13)-.2;return pWide?out.set((-b/2+1.7)*(1-z*.222/partyF()),y,z):out.set((i-6)*Math.min(1.12,(b-2.4)/13),y,-h/2+1.2)}
+  const o=P9.find(o=>o.x.p===w);return o?out.set(o.cx-2.45+i*.4,.06+i*.012,o.cz-2.7):out.set(0,-5,0)};
  function buildChips(g){
   chips=[];const pre=g.pre||{stock:g.stock,chips:g.chips};let slot=pre.chips[g.to]||0,m=0;
-  const add=(w,i,moves)=>{const c=new THREE.Mesh(chG,chM);c.castShadow=c.receiveShadow=true;party.add(c);const a=spot(w,i,V()),b=moves?spot(g.to,slot++,V()):a;c.position.copy(a);chips.push({c,a,b,n:moves?m++:-1,hit:false})};
+  const add=(w,i,moves)=>{const c=new THREE.Mesh(chG,chM);c.castShadow=c.receiveShadow=true;party.add(c);const a=spot(w,i,V()),b=moves?spot(g.to,slot++,V()):a;c.position.copy(a);const s0=w<0?BIG:1;c.scale.setScalar(s0);chips.push({c,a,b,s0,n:moves?m++:-1,hit:false})};
   for(let i=pre.stock-1;i>=0;i--)add(-1,i,i>=g.stock);
   pre.chips.forEach((n,w)=>{for(let i=n-1;i>=0;i--)add(w,i,w!==g.to&&i>=g.chips[w])});
   return m;
@@ -494,9 +499,9 @@ function scene3d(){
  function buildParty(g,t,wide){
   for(const o of P9)o.top.material.map.dispose(),o.top.material.bumpMap.dispose(),o.top.material.dispose();
   party.clear();P9=[];pT=t;pKey=g.res;const n=g.res.length;cols=n<4?n:n<5?2:n<7?3:4;rows=Math.ceil(n/cols);if(!wide)[cols,rows]=[rows,cols];
-  const gap=Math.max(5.9,Math.min(9.5,((rows*7.5+2.6)*cam.aspect-3)/cols));
+  pWide=wide;pShift=wide?1.5:0;const gap=Math.max(5.9,Math.min(9.5,((rows*7.5+2.6)*cam.aspect-6.4)/cols));
   cup.position.set(0,0,0);cup.rotation.set(0,0,0);
-  g.res.forEach((x,i)=>{const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),cx=(i%cols-(inRow-1)/2)*gap,cz=(row-(rows-1)/2)*7.5-.3,c=cup.clone(true),top=c.children[lid.parent.children.indexOf(lid)];
+  g.res.forEach((x,i)=>{const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),cx=(i%cols-(inRow-1)/2)*gap+pShift,cz=(row-(rows-1)/2)*7.5-.3+(wide?0:1.2),c=cup.clone(true),top=c.children[lid.parent.children.indexOf(lid)];
    c.visible=true;top.material=topMat(S.names[x.p]);c.position.set(cx,0,cz);c.rotation.y=0;party.add(c);
    const a0=Math.random()*6.3,ds=x.d.map((v,j)=>{const m=new THREE.Mesh(dg,mats),a=a0+j*2.094;m.castShadow=m.receiveShadow=true;m.position.set(cx+Math.sin(a)*1,.5,cz+Math.cos(a)*1);m.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),(Math.random()-.5)*1.2).multiply(new THREE.Quaternion().setFromUnitVectors(NV[v],new THREE.Vector3(0,1,0)));m.visible=false;party.add(m);return m});
    const e=el('div');e.append(el('b',S.names[x.p]),el('span',rate(x.d,x.full).t+(x.t0>1?`, ${x.t0} Würfe`:', 1 Wurf')));e.hidden=true;P9.push({c,top,ds,e,cx,cz,x,up:false})});
@@ -510,10 +515,10 @@ function scene3d(){
    const e=Math.min(1,q),z=e*e*(3-2*e),dx=o.cx||.01,dir=o.cz<=0?-1:1;o.c.position.set(o.cx+Math.sign(dx)*z*z*(cols>2?0:7),z*5.5,o.cz+dir*z*z*22);o.c.rotation.x=dir*z*.5;o.c.visible=e<1;
    if(q>.75)o.e.hidden=false});
   const T0=1100+(P9.length-1)*1700+1700; // danach wandern die Deckel zum Verlierer
-  for(const o of chips){if(o.n<0)continue;const q=Math.max(0,Math.min(1,(T-T0-o.n*230)/700)),e=q*q*(3-2*q);o.c.position.lerpVectors(o.a,o.b,e);o.c.position.y+=Math.sin(e*Math.PI)*1.3;if(q>=1&&!o.hit){o.hit=true;if(!g.shown)sound(.9,1000)}if(q<1)done=false}
+  for(const o of chips){if(o.n<0)continue;const q=Math.max(0,Math.min(1,(T-T0-o.n*230)/700)),e=1-(1-q)**3;o.c.position.lerpVectors(o.a,o.b,e);o.c.position.y+=Math.sin(e*Math.PI)*1.1;o.c.scale.setScalar(o.s0+(1-o.s0)*e);if(q>=1&&!o.hit){o.hit=true;if(!g.shown)sound(.9,1000)}if(q<1)done=false}
   if(done&&!g.shown){g.shown=true;save();ui()}
   if(T>T0-400){const{hi,lo}=evaluate(g.res);P9.forEach(o=>o.e.className=o.x.p===hi.p?'hi':o.x.p===lo.p?'lo':'')}
-  const f=dist(cols*5.9+2.2,rows*7.5+2.6,cam.aspect);cam.position.set(0,.975*f,.222*f-.5);cam.lookAt(0,0,-.3);
+  const f=partyF();cam.position.set(0,.975*f,.222*f-.5);cam.lookAt(0,0,-.3);
   R.render(sc,cam);
   for(const o of P9){np.set(o.cx,0,o.cz+1.75).project(cam);o.e.style.left=(np.x+1)*W/2+'px';o.e.style.top=(1-np.y)*HH/2+'px'}
   return done;

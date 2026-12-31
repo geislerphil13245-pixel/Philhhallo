@@ -87,7 +87,7 @@ details p{margin-bottom:10px}
  <button id="full" class="q" hidden>Vollbild</button><p id="note"></p>
  <details><summary>So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Als Straße zählen nur 1 2 3 und 4 5 6. Jule, General und Straße gelten nur, wenn alle drei Würfel aus einem Wurf kommen. Zusammengewürfelt zählen sie wie jede andere Zahl. Nur Schock aus und die anderen Schocks darfst du zusammenwürfeln. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Der Becher geht trotzdem reihum, und die App sagt es keinem: Wer raus ist, tippt unten rechts auf „weiter“. Wer nicht aufpasst und schüttelt oder aufklappt, ist in dieser Runde wieder drin. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale. Bei „Einmal 13“ ist das Spiel vorbei, sobald einer alle 13 hat.</p>
- <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Wer trotzdem aufklappt, muss trinken. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
+ <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Wer trotzdem aufklappt, muss trinken. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch. Was jemand rausgelegt hat, liegt vorher schon sichtbar oben auf seinem Becher.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
  <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Wer verloren hat, macht ihr am Tisch aus, der Verlierer fängt wieder an. Steht dann der falsche Name auf dem Becher, tippt ihr einmal darauf.</p></details>
 </div></div>
 <script src="three.min.js"></script>
@@ -149,7 +149,7 @@ function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false
 function backIn(){const g=S.g,p=g.order[g.i];g.safe=false;g.back=p;g.act.push(p);g.hand=null;g.ready=true}
 function finish(blind){
  const g=S.g;if(g.phase!=='play'||!g.throws||g.must)return;
- g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),t0:g.throws,full:g.full,blind:blind===true});
+ g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),out:g.dice.map(x=>x.out),t0:g.throws,full:g.full,blind:blind===true});
  if(g.i===0)g.limit=g.throws;
  advance();
 }
@@ -461,8 +461,9 @@ function scene3d(){
   ys.forEach((y,k)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=rad(y)+.012;o.position.set(Math.sin(a)*r,y,Math.cos(a)*r);o.rotation.set(0,a,Math.PI/2+.12);o.updateMatrix();im.setMatrixAt(k*n+i,o.matrix)}});cup.add(im)}
  // glatter Deckel oben, trägt beim Aufdecken den Namen
  const TL=512,topBase=L2.map.image,topBump=L2.bumpMap.image,topG=new THREE.CircleGeometry(r1-.14,64);
- function topMat(name){const a=cvs(TL,TL),b=cvs(TL,TL),x=a.getContext('2d'),y=b.getContext('2d');x.drawImage(topBase,0,0);y.drawImage(topBump,0,0);
-  for(const[k,col]of[[x,'rgba(38,14,4,.92)'],[y,'rgb(20,20,20)']]){k.strokeStyle=k.fillStyle=col;k.lineWidth=5;k.beginPath();k.arc(256,256,226,0,7);k.stroke();if(!name)continue;k.textAlign='center';k.textBaseline='middle';let f=170;do k.font=`700 ${f}px Gotisch,Georgia,serif`;while(k.measureText(name).width>390&&(f-=4)>30);k.fillText(name,256,262)}
+ function topMat(name,low){ // low: Name nach unten rücken, weil oben Würfel liegen
+  const a=cvs(TL,TL),b=cvs(TL,TL),x=a.getContext('2d'),y=b.getContext('2d');x.drawImage(topBase,0,0);y.drawImage(topBump,0,0);
+  for(const[k,col]of[[x,'rgba(38,14,4,.92)'],[y,'rgb(20,20,20)']]){k.strokeStyle=k.fillStyle=col;k.lineWidth=5;k.beginPath();k.arc(256,256,226,0,7);k.stroke();if(!name)continue;k.textAlign='center';k.textBaseline='middle';let f=low?125:170;do k.font=`700 ${f}px Gotisch,Georgia,serif`;while(k.measureText(name).width>(low?340:390)&&(f-=4)>30);k.fillText(name,256,low?352:262)}
   return new THREE.MeshStandardMaterial({map:tex(a,1),bumpMap:tex(b),bumpScale:.03,roughness:.55,envMapIntensity:.7})}
  const lid=mk(topG,topMat(''));lid.rotation.x=-Math.PI/2;lid.position.y=H+.165;lid.castShadow=false;
  // Würfel
@@ -502,8 +503,9 @@ function scene3d(){
   pWide=wide;pShift=wide?1.5:0;const gap=Math.max(5.9,Math.min(9.5,((rows*7.5+2.6)*cam.aspect-6.4)/cols));
   cup.position.set(0,0,0);cup.rotation.set(0,0,0);
   g.res.forEach((x,i)=>{const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),cx=(i%cols-(inRow-1)/2)*gap+pShift,cz=(row-(rows-1)/2)*7.5-.3+(wide?0:1.2),c=cup.clone(true),top=c.children[lid.parent.children.indexOf(lid)];
-   c.visible=true;top.material=topMat(S.names[x.p]);c.position.set(cx,0,cz);c.rotation.y=0;party.add(c);
-   const a0=Math.random()*6.3,ds=x.d.map((v,j)=>{const m=new THREE.Mesh(dg,mats),a=a0+j*2.094;m.castShadow=m.receiveShadow=true;m.position.set(cx+Math.sin(a)*1,.5,cz+Math.cos(a)*1);m.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),(Math.random()-.5)*1.2).multiply(new THREE.Quaternion().setFromUnitVectors(NV[v],new THREE.Vector3(0,1,0)));m.visible=false;party.add(m);return m});
+   c.visible=true;const out=x.out||[],no=out.filter(Boolean).length;let oi=0;top.material=topMat(S.names[x.p],no>0);c.position.set(cx,0,cz);c.rotation.y=0;party.add(c);
+   const a0=Math.random()*6.3,ds=x.d.map((v,j)=>{const m=new THREE.Mesh(dg,mats),a=a0+j*2.094;m.castShadow=m.receiveShadow=true;m.position.set(cx+Math.sin(a)*1,.5,cz+Math.cos(a)*1);const lay=!!out[j];m.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),lay?0:(Math.random()-.5)*1.2).multiply(new THREE.Quaternion().setFromUnitVectors(NV[v],new THREE.Vector3(0,1,0)));m.visible=lay;m.userData={to:m.position.clone(),lay};
+    if(lay){m.userData.top=V(cx+(oi++-(no-1)/2)*(no>2?.92:1.08),H+.6,cz-.62);m.position.copy(m.userData.top);m.scale.setScalar(.84)}party.add(m);return m});
    const e=el('div');e.append(el('b',S.names[x.p]),el('span',rate(x.d,x.full).t+(x.t0>1?`, ${x.t0} Würfe`:', 1 Wurf')));e.hidden=true;P9.push({c,top,ds,e,cx,cz,x,up:false})});
   $('labels').replaceChildren(...P9.map(o=>o.e));P9.moves=buildChips(g);
  }
@@ -513,6 +515,8 @@ function scene3d(){
   P9.forEach((o,i)=>{const q=(T-1100-i*1700)/750;if(q<1.2)done=false;if(q<=0)return;
    if(!o.up){o.up=true;o.ds.forEach(m=>m.visible=true);if(!g.shown)sound(1,900)}
    const e=Math.min(1,q),z=e*e*(3-2*e),dx=o.cx||.01,dir=o.cz<=0?-1:1;o.c.position.set(o.cx+Math.sign(dx)*z*z*(cols>2?0:7),z*5.5,o.cz+dir*z*z*22);o.c.rotation.x=dir*z*.5;o.c.visible=e<1;
+   // Rausgelegte fahren kurz mit hoch und legen sich dann neben den Rest
+   for(const m of o.ds){const u=m.userData;if(!u.lay)continue;const w=Math.max(0,Math.min(1,(q-.3)/.7)),h=w*w*(3-2*w),z0=Math.min(e,.3),lift=z0*z0*(3-2*z0)*5.5;m.position.lerpVectors(u.top,u.to,h);m.position.y+=lift*(1-h);m.scale.setScalar(.84+.16*h)}
    if(q>.75)o.e.hidden=false});
   const T0=1100+(P9.length-1)*1700+1700; // danach wandern die Deckel zum Verlierer
   for(const o of chips){if(o.n<0)continue;const q=Math.max(0,Math.min(1,(T-T0-o.n*230)/700)),e=1-(1-q)**3;o.c.position.lerpVectors(o.a,o.b,e);o.c.position.y+=Math.sin(e*Math.PI)*1.1;o.c.scale.setScalar(o.s0+(1-o.s0)*e);if(q>=1&&!o.hit){o.hit=true;if(!g.shown)sound(.9,1000)}if(q<1)done=false}

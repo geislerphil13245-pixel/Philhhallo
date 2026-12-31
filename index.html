@@ -19,6 +19,9 @@ body{color-scheme:dark;background:#5b1712;color:#fbeedd;font:500 17px/1.4 Ale,"T
 /* Beim Zuklappen nie Würfel zeigen: greift schon mit der neuen Bildschirmgröße, bevor das Skript läuft */
 .blind #stage canvas{visibility:hidden}
 @media(max-width:700px) and (max-height:700px){.auto.open #stage canvas{visibility:hidden}}
+#labels div{position:absolute;transform:translate(-50%,0);text-align:center;line-height:1.15;padding:6px 14px;border-radius:10px;background:#2a120acc;pointer-events:none;white-space:nowrap}
+#labels b{display:block;font:700 24px/1.1 Gotisch,Georgia,serif}
+#labels .hi{background:#fbeedd;color:#4a110d}#labels .lo{background:#c23a22}
 #sheet{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:100%;overflow-y:auto;background:#5b1712;border-radius:18px 18px 0 0;padding:18px max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 30px #0007}
 #sheet[hidden],.open #sheet,.setup #sheet{display:none}
 #acts button{flex:1 1 auto}#acts,#claims,#list{flex:none}#acts:empty,#claims:empty,#list:empty,#mid:empty,#text:empty{display:none}
@@ -64,7 +67,7 @@ details{max-width:65ch}summary{min-height:44px;display:flex;align-items:center;c
 details p{margin-bottom:10px}
 </style></head><body class="setup">
 <div id="app">
- <div id="stage"><button id="cup" aria-label="Becher schütteln"></button><div id="dice"></div><p id="hint" aria-live="polite"></p><button id="stand">Stand</button><button id="shake">Schütteln einschalten</button><button id="lift">Aufklappen</button></div>
+ <div id="stage"><button id="cup" aria-label="Becher schütteln"></button><div id="dice"></div><div id="labels"></div><p id="hint" aria-live="polite"></p><button id="stand">Stand</button><button id="shake">Schütteln einschalten</button><button id="lift">Aufklappen</button></div>
  <section id="sheet" hidden><h1 id="title"></h1><p id="text" aria-live="polite"></p><div id="claims"></div><div id="acts" class="row"></div><div id="mid"></div><ul id="list"></ul><div id="foot" hidden><button id="quit">Spiel beenden</button></div></section>
 </div>
 <div id="setup"><div>
@@ -76,7 +79,7 @@ details p{margin-bottom:10px}
  <button id="full" class="q" hidden>Vollbild</button><p id="note"></p>
  <details><summary>So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
- <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Aufgedeckt wird am Ende der Runde.</p><p>Zwei Sechsen darfst du in eine Eins drehen, wenn du noch einen Wurf hast.</p>
+ <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, wenn du noch einen Wurf hast.</p>
  <p><b>Meiern:</b> Würfeln, geheim anschauen, zuklappen, ansagen, weitergeben. Der Nächste glaubt es und würfelt selbst, oder deckt auf. 2 1 ist Meier und kostet zwei Leben, wenn er stimmt.</p></details>
 </div></div>
 <script src="three.min.js"></script>
@@ -132,14 +135,14 @@ function evaluate(res){ // höchster zuerst: weniger Würfe, dann früher
 }
 const die3=()=>[1,1,1].map(v=>({v,out:false}));
 function newS(){const n=S.names.length;S.g={half:1,stock:13,chips:Array(n).fill(0),act:[...Array(n).keys()],losers:[]};round(0)}
-function round(start){const g=S.g,k=Math.max(0,g.act.indexOf(start));g.order=[...g.act.slice(k),...g.act.slice(0,k)];g.i=0;g.limit=3;g.res=[];g.phase='play';g.msg='';turn()}
+function round(start){const g=S.g,k=Math.max(0,g.act.indexOf(start));g.order=[...g.act.slice(k),...g.act.slice(0,k)];g.i=0;g.limit=3;g.res=[];g.shown=false;g.phase='play';g.msg='';turn()}
 function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null}
 function finish(blind){
  const g=S.g;if(g.phase!=='play'||!g.throws||g.must)return;
  g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),t0:g.throws,blind:blind===true});
  if(g.i===0)g.limit=g.throws;
  if(++g.i<g.order.length)return turn();
- const{hi,lo}=evaluate(g.res),N=S.names;let n;
+ const{hi,lo}=evaluate(g.res),N=S.names;let n;g.pre={stock:g.stock,chips:[...g.chips]};g.to=lo.p;
  if(hi.r===900){g.chips.fill(0);g.chips[lo.p]=13;g.stock=0;g.msg=`${N[hi.p]} hat Schock aus. ${N[lo.p]} bekommt alle 13 Deckel.`}
  else if(g.stock){n=Math.min(hi.n,g.stock);g.stock-=n;g.chips[lo.p]+=n;g.msg=`${N[hi.p]} hat ${hi.t}. ${N[lo.p]} bekommt ${deck(n)} aus der Mitte.`}
  else{n=Math.min(hi.n,g.chips[hi.p]);g.chips[hi.p]-=n;g.chips[lo.p]+=n;g.msg=`${N[hi.p]} hat ${hi.t} und gibt ${deck(n)} an ${N[lo.p]}.`}
@@ -198,6 +201,7 @@ function setOpen(o){
   if(rolling){rolling=false;E=0;rolled()}
   if(o&&g.shaken){g.shaken=false;if(S.game==='s'){g.throws++;g.must=false;g.ready=false}else g.phase='claim'}
   if(o)g.seen=true;
+  if(!o&&S.game==='s'&&g.phase!=='play')g.shown=true;
  }
  save();ui();
 }
@@ -302,7 +306,7 @@ function ui(){
  $('names').replaceChildren(...S.names.map((n,i)=>{const b=btn(n+' ×',act(()=>S.names.splice(i,1)));b.setAttribute('aria-label',n+' entfernen');return b}));
  $('go').disabled=S.names.length<2;$('go').textContent=S.names.length<2?'Mindestens zwei Spieler eintragen':'Los geht’s';
  const g=S.g,N=S.names;wake();
- engrave(!S.play||!g||g.phase==='over'?'':S.game==='s'?N[g.phase==='play'?g.order[g.i]:g.next]:N[g.turn]);
+ engrave(!S.play||!g||g.phase==='over'?'':S.game==='s'?(g.phase==='play'?N[g.order[g.i]]:g.shown?N[g.next]:''):N[g.turn]);
  if(!S.play||!g){$('dice').replaceChildren();return}
  let h='',T='',X='',A=[],C=[],M='',L=stand;
  if(S.game==='s'){
@@ -315,9 +319,10 @@ function ui(){
     const r=rate(g.dice.map(d=>d.v)),left=g.throws<g.limit,n=inCup().length;T=`${N[p]}: ${r.t}`;X=`Wurf ${g.throws} von ${g.limit}`;
     if(left&&n)A.push(btn(n===3?'Alle nochmal würfeln':n===1?'1 Würfel nochmal':n+' Würfel nochmal',act(()=>g.ready=true),'q'));
     if(left&&g.dice.filter(d=>d.v===6).length>1)A.push(btn('Sechsen zur Eins drehen',act(sixes),'q'));
-    A.push(btn(nx===undefined?'Stehen lassen, Runde auswerten':left?`Stehen lassen, ${N[nx]} ist dran`:`Weiter, ${N[nx]} ist dran`,act(finish)));
+    A.push(btn(nx===undefined?'Stehen lassen, alle aufdecken':left?`Stehen lassen, ${N[nx]} ist dran`:`Weiter, ${N[nx]} ist dran`,act(finish)));
    }
-  }else{
+  }else if(!g.shown)h=open?'':'Alle haben gewürfelt. Aufklappen!';
+  else{
    const l=N[g.losers[g.losers.length-1]];L=true;
    T=g.phase==='over'?l+' hat verloren':g.phase==='half'?l+' verliert '+(g.half===1?'die erste Hälfte':'die zweite Hälfte'):'Runde vorbei';
    X=g.msg+(g.phase==='over'?'':g.phase==='half'&&g.half===2?` Jetzt Finale: ${N[g.losers[0]]} gegen ${N[g.losers[1]]}.`:` ${N[g.next]} fängt an.`);
@@ -340,8 +345,8 @@ function ui(){
  if(!live&&!tapMode)h='Einmal tippen, dann schütteln';
  $('shake').hidden=live||why==='app'||why==='kein';
  if(why&&!live)h=WHY[why];
- if(open)h=lifted()?'':'Zuklappen und schütteln';
- $('hint').textContent=T&&!open?'':h;if(T||!canShake())$('shake').hidden=true;$('stand').style.display=open||T?'none':'';$('title').textContent=T;$('text').textContent=X;
+ if(open)h=S.game==='s'&&g.phase!=='play'?(g.shown?g.msg:''):lifted()?'':'Zuklappen und schütteln';
+ $('hint').textContent=T&&!open?'':h;if(T||!canShake())$('shake').hidden=true;$('stand').style.display=open||T||(S.game==='s'&&g.phase!=='play'&&!g.shown)?'none':'';$('title').textContent=T;$('text').textContent=X;
  $('acts').replaceChildren(...A);$('claims').replaceChildren(...C);$('mid').textContent=L?M:'';
  $('lift').style.display=(S.seen&&live)||(T&&!open)?'none':'';$('lift').textContent=open?'Zuklappen':'Aufklappen';
  $('list').replaceChildren(...(L?N:[]).map((n,i)=>{
@@ -428,6 +433,12 @@ function scene3d(){
  const ring=(y,o,t)=>{const m=mk(new THREE.TorusGeometry(rad(y)+o,t,14,120),dark);m.rotation.x=Math.PI/2;m.position.y=y};ring(.07,-.06,.09);ring(H,.0,.045);
  {const n=74,ys=[.36,H-.24],im=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.024,.095,3,8),thread,n*2),o=new THREE.Object3D();im.castShadow=true;
   ys.forEach((y,k)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=rad(y)+.012;o.position.set(Math.sin(a)*r,y,Math.cos(a)*r);o.rotation.set(0,a,Math.PI/2+.12);o.updateMatrix();im.setMatrixAt(k*n+i,o.matrix)}});cup.add(im)}
+ // glatter Deckel oben, trägt beim Aufdecken den Namen
+ const TL=512,topBase=L2.map.image,topBump=L2.bumpMap.image,topG=new THREE.CircleGeometry(r1-.14,64);
+ function topMat(name){const a=cvs(TL,TL),b=cvs(TL,TL),x=a.getContext('2d'),y=b.getContext('2d');x.drawImage(topBase,0,0);y.drawImage(topBump,0,0);
+  for(const[k,col]of[[x,'rgba(38,14,4,.92)'],[y,'rgb(20,20,20)']]){k.strokeStyle=k.fillStyle=col;k.lineWidth=5;k.beginPath();k.arc(256,256,226,0,7);k.stroke();if(!name)continue;k.textAlign='center';k.textBaseline='middle';let f=170;do k.font=`700 ${f}px Gotisch,Georgia,serif`;while(k.measureText(name).width>390&&(f-=4)>30);k.fillText(name,256,262)}
+  return new THREE.MeshStandardMaterial({map:tex(a,1),bumpMap:tex(b),bumpScale:.03,roughness:.55,envMapIntensity:.7})}
+ const lid=mk(topG,topMat(''));lid.rotation.x=-Math.PI/2;lid.position.y=H+.165;lid.castShadow=false;
  // Würfel
  const face=n=>{const c=cvs(256,256),b=cvs(256,256),x=c.getContext('2d'),y=b.getContext('2d');x.fillStyle='#f6ead2';x.fillRect(0,0,256,256);y.fillStyle='#fff';y.fillRect(0,0,256,256);
   const a=62,m=128,z=194,at={1:[[m,m]],2:[[a,a],[z,z]],3:[[a,a],[m,m],[z,z]],4:[[a,a],[z,a],[a,z],[z,z]],5:[[a,a],[z,a],[m,m],[a,z],[z,z]],6:[[a,a],[a,m],[a,z],[z,a],[z,m],[z,z]]}[n];
@@ -441,6 +452,48 @@ function scene3d(){
  const matC=cvs(1024,340);{const x=matC.getContext('2d');x.fillStyle='#efe2c8';x.fillRect(0,0,1024,340);for(let i=0;i<9000;i++){x.fillStyle=`rgba(110,70,30,${Math.random()*.09})`;x.fillRect(Math.random()*1024,Math.random()*340,3,2)}x.strokeStyle='#b3301f';x.lineWidth=9;x.strokeRect(26,26,972,288);x.fillStyle='#b3301f';x.font='700 74px Gotisch,Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Draußen',512,172);x.strokeStyle='rgba(120,65,15,.2)';x.lineWidth=12;x.beginPath();x.arc(850,120,150,0,7);x.stroke()}
  const edge=new THREE.MeshStandardMaterial({color:0xd8c7a6,roughness:.95}),mt=new THREE.Mesh(new THREE.BoxGeometry(4.9,.07,1.63),[edge,edge,new THREE.MeshStandardMaterial({map:tex(matC,1),roughness:.95}),edge,edge,edge]);mt.position.set(0,.035,3.15);mt.rotation.y=.02;mt.receiveShadow=mt.castShadow=true;sc.add(mt);
 
+ // Aufdecken: alle Becher von oben, einer nach dem anderen geht hoch
+ const party=new THREE.Group();sc.add(party);let P9=[],pKey=null,pT=0,cols=1,rows=1;const keyHome=key.position.clone();
+ // Bierdeckel als Spielmarken
+ const chC=cvs(128,128);{const x=chC.getContext('2d');x.fillStyle='#f3e6cc';x.fillRect(0,0,128,128);x.strokeStyle='#c23a22';x.lineWidth=11;x.beginPath();x.arc(64,64,50,0,7);x.stroke();x.fillStyle='#c23a22';x.beginPath();x.arc(64,64,17,0,7);x.fill()}
+ const chS=new THREE.MeshStandardMaterial({color:0xd8c7a6,roughness:.9}),chM=[chS,new THREE.MeshStandardMaterial({map:tex(chC,1),roughness:.85}),chS],chG=new THREE.CylinderGeometry(.42,.42,.09,40);let chips=[];
+ const spot=(w,i,out)=>{if(w<0)return out.set((i-6)*.62,.06+i*.012,-rows*3.75-.6);const o=P9.find(o=>o.x.p===w);return o?out.set(o.cx-2.45+i*.4,.06+i*.012,o.cz-2.7):out.set(0,-5,0)};
+ function buildChips(g){
+  chips=[];const pre=g.pre||{stock:g.stock,chips:g.chips};let slot=pre.chips[g.to]||0,m=0;
+  const add=(w,i,moves)=>{const c=new THREE.Mesh(chG,chM);c.castShadow=c.receiveShadow=true;party.add(c);const a=spot(w,i,V()),b=moves?spot(g.to,slot++,V()):a;c.position.copy(a);chips.push({c,a,b,n:moves?m++:-1,hit:false})};
+  for(let i=pre.stock-1;i>=0;i--)add(-1,i,i>=g.stock);
+  pre.chips.forEach((n,w)=>{for(let i=n-1;i>=0;i--)add(w,i,w!==g.to&&i>=g.chips[w])});
+  return m;
+ }
+ function buildParty(g,t,wide){
+  for(const o of P9)o.top.material.map.dispose(),o.top.material.bumpMap.dispose(),o.top.material.dispose();
+  party.clear();P9=[];pT=t;pKey=g.res;const n=g.res.length;cols=n<4?n:n<5?2:n<7?3:4;rows=Math.ceil(n/cols);if(!wide)[cols,rows]=[rows,cols];
+  const gap=Math.max(5.9,Math.min(9.5,((rows*7.5+2.6)*cam.aspect-3)/cols));
+  cup.position.set(0,0,0);cup.rotation.set(0,0,0);
+  g.res.forEach((x,i)=>{const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),cx=(i%cols-(inRow-1)/2)*gap,cz=(row-(rows-1)/2)*7.5-.3,c=cup.clone(true),top=c.children[lid.parent.children.indexOf(lid)];
+   c.visible=true;top.material=topMat(S.names[x.p]);c.position.set(cx,0,cz);c.rotation.y=0;party.add(c);
+   const a0=Math.random()*6.3,ds=x.d.map((v,j)=>{const m=new THREE.Mesh(dg,mats),a=a0+j*2.094;m.castShadow=m.receiveShadow=true;m.position.set(cx+Math.sin(a)*1,.5,cz+Math.cos(a)*1);m.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),(Math.random()-.5)*1.2).multiply(new THREE.Quaternion().setFromUnitVectors(NV[v],new THREE.Vector3(0,1,0)));m.visible=false;party.add(m);return m});
+   const e=el('div');e.append(el('b',S.names[x.p]),el('span',rate(x.d).t+(x.t0>1?`, ${x.t0} Würfe`:', 1 Wurf')));e.hidden=true;P9.push({c,top,ds,e,cx,cz,x,up:false})});
+  $('labels').replaceChildren(...P9.map(o=>o.e));P9.moves=buildChips(g);
+ }
+ function partyFrame(g,t){
+  const wide=cam.aspect>1;if(pKey!==g.res||P9.wide!==wide){buildParty(g,t-(g.shown?1e6:0),wide);P9.wide=wide}
+  const T=t-pT;let done=true;
+  P9.forEach((o,i)=>{const q=(T-1100-i*1700)/750;if(q<1.2)done=false;if(q<=0)return;
+   if(!o.up){o.up=true;o.ds.forEach(m=>m.visible=true);if(!g.shown)sound(1,900)}
+   const e=Math.min(1,q),z=e*e*(3-2*e),dx=o.cx||.01,dir=o.cz<=0?-1:1;o.c.position.set(o.cx+Math.sign(dx)*z*z*(cols>2?0:7),z*5.5,o.cz+dir*z*z*22);o.c.rotation.x=dir*z*.5;o.c.visible=e<1;
+   if(q>.75)o.e.hidden=false});
+  const T0=1100+(P9.length-1)*1700+1700; // danach wandern die Deckel zum Verlierer
+  for(const o of chips){if(o.n<0)continue;const q=Math.max(0,Math.min(1,(T-T0-o.n*230)/700)),e=q*q*(3-2*q);o.c.position.lerpVectors(o.a,o.b,e);o.c.position.y+=Math.sin(e*Math.PI)*1.3;if(q>=1&&!o.hit){o.hit=true;if(!g.shown)sound(.9,1000)}if(q<1)done=false}
+  if(done&&!g.shown){g.shown=true;save();ui()}
+  if(T>T0-400){const{hi,lo}=evaluate(g.res);P9.forEach(o=>o.e.className=o.x.p===hi.p?'hi':o.x.p===lo.p?'lo':'')}
+  const f=dist(cols*5.9+2.2,rows*7.5+2.6,cam.aspect);cam.position.set(0,.975*f,.222*f-.5);cam.lookAt(0,0,-.3);
+  R.render(sc,cam);
+  for(const o of P9){np.set(o.cx,0,o.cz+1.75).project(cam);o.e.style.left=(np.x+1)*W/2+'px';o.e.style.top=(1-np.y)*HH/2+'px'}
+  return done;
+ }
+ const np=V();
+
  scatter=()=>{const n=S.game==='m'?2:3,a0=Math.random()*6.3;D.forEach((d,i)=>{const a=a0+i*Math.PI*2/n+(Math.random()-.5)*.5,r=.92+Math.random()*.22;d.home.set(Math.sin(a)*r,.5,Math.cos(a)*r);d.yaw=Math.random()*6.3})};scatter();
  const C=V(); // wo der Becher steht: aufgeklappt links, bei Meiern rechts
  let k=0,W=0,HH=0,busy=0,run=false,last=0;const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),Y=V(0,1,0),pa=V(),pb=V(),la=V(),lb=V(),pv=V(),pw=V(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -448,6 +501,10 @@ function scene3d(){
  function frame(t){
   const dt=Math.min(.05,(t-last)/1000||.016);last=t;const st=$('stage'),w=st.clientWidth,h=st.clientHeight;
   if(w&&h&&(w!==W||h!==HH)){W=w;HH=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();busy=t+300}
+  const show=S.play&&open&&S.game==='s'&&S.g&&S.g.phase!=='play'&&S.g.res.length>0;
+  party.visible=show;$('labels').style.display=show?'':'none';key.position.copy(keyHome).multiplyScalar(show?1.7:1);
+  if(show){cup.visible=mt.visible=false;D.forEach(d=>d.m.visible=false);k=1;if(partyFrame(S.g,t)&&t>busy){run=false;return}requestAnimationFrame(frame);return}
+  cup.visible=true;pKey=null;
   const up=lifted(),s=S.game==='s',ease=calm?1:1-Math.exp(-dt*6.5);k+=((up?1:0)-k)*ease;if(!open||Math.abs(k-(up?1:0))<.001)k=up?1:0;
   if(rolling||E>0){E-=dt*1.7;busy=t+500;if(E<=0){E=0;if(rolling)settle()}}
   const s0=S.game==='s',wide=cam.aspect>1;

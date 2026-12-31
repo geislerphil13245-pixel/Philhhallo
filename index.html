@@ -75,7 +75,7 @@ details p{margin-bottom:10px}
 </div>
 <div id="setup"><div>
  <div id="logo"><svg viewBox="0 0 84 84" aria-hidden="true"><path d="M22 12Q42 4 62 12L74 72Q42 86 10 72Z" fill="#b8692c"/><path d="M42 8Q54 8 62 12L74 72Q60 78 42 79Z" fill="#8f4a1b"/><path d="M12 64Q42 77 72 64" fill="none" stroke="#f4d9ad" stroke-width="2" stroke-dasharray="5 4"/><path d="M42 26 56 33V49L42 56 28 49V33Z" fill="#fbeedd"/><path d="M42 40V56L56 49V33Z" fill="#d9bf9b"/><circle cx="42" cy="33" r="3" fill="#33100b"/></svg><h1>Einfach schocken</h1></div>
- <div class="two"><button id="gs"><b>Schocken</b>3 Würfel, 13 Deckel</button><button id="gm"><b>Meiern</b>2 Würfel, 6 Leben</button></div>
+ <div class="two"><button id="gs"><b>Schocken</b>3 Würfel, 13 Deckel</button><button id="gm"><b>Meiern</b>2 Würfel, lügen erlaubt</button></div>
  <div id="rule"><p>Rauslegen</p><div class="row"><button id="r0" class="q">Alle Würfel</button><button id="r1" class="q">Nur Einsen</button></div></div>
  <form id="add"><input id="name" maxlength="14" autocomplete="off" placeholder="Name" aria-label="Name eines Spielers"><button>Dazu</button></form>
  <div id="names" class="row"></div>
@@ -84,7 +84,7 @@ details p{margin-bottom:10px}
  <details><summary>So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Als Straße zählen nur 1 2 3 und 4 5 6, und nur, wenn alle drei Würfel aus einem Wurf kommen. Zusammengewürfelt zählt sie wie jede andere Zahl. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
  <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
- <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Nach dem Aufdecken könnt ihr antippen, wer verloren hat. Liegt ein echter Meier (2 1) drunter und der Zweifler verliert, kostet das zwei Leben.</p></details>
+ <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Wer verloren hat, macht ihr am Tisch aus, der Verlierer fängt wieder an. Steht dann der falsche Name auf dem Becher, tippt ihr einmal darauf.</p></details>
 </div></div>
 <script src="three.min.js"></script>
 <!-- Würfelgeräusche: gekürzte Aufnahmen aus @3d-dice/dice-box-threejs 0.0.12
@@ -167,16 +167,10 @@ function onward(){
 function sixes(){const g=S.g,s=g.dice.filter(x=>x.v===6);if(s.length<2)return;s.slice(0,s.length-1).forEach(x=>{x.v=1;x.out=true});s[s.length-1].out=false;g.must=true;g.ready=true}
 
 /* ---------- Regeln Meiern ---------- */
-const mval=d=>Math.max(...d)*10+Math.min(...d);
-const mnext=p=>{const l=S.g.lives;do p=(p+1)%l.length;while(l[p]<=0);return p};
-// Angesagt wird nur laut am Tisch. roll: würfeln, look: heimlich gucken, pass: weitergeben, reveal: aufgedeckt
-function newM(){S.g={lives:S.names.map(()=>6),turn:0,by:null,dice:[1,1].map(v=>({v,out:false})),shaken:false,phase:'roll',note:''}}
-function lost(p){
- const g=S.g,n=p===g.turn&&mval(g.dice.map(x=>x.v))===21?2:1;g.lives[p]=Math.max(0,g.lives[p]-n);g.by=null;
- if(g.lives.filter(x=>x>0).length===1){g.phase='over';return}
- g.note=g.lives[p]?`noch ${g.lives[p]} Leben`:'';g.turn=g.lives[p]?p:mnext(p);g.phase='roll';g.shaken=false;
-}
-if(S.g&&S.game==='m'&&'prev'in S.g)newM();
+const mnext=p=>(p+1)%S.names.length;
+// Angesagt und gezählt wird am Tisch. roll: würfeln, look: heimlich gucken, pass: weitergeben, reveal: aufgedeckt
+function newM(){S.g={turn:0,by:null,dice:[1,1].map(v=>({v,out:false})),shaken:false,phase:'roll'}}
+if(S.g&&S.game==='m'&&('lives'in S.g||'prev'in S.g))newM();
 
 /* ---------- Auf / Zu / Schütteln ---------- */
 let closedAt=0,flips=[],pv0=null,blind=false,stand=false,manual=null,fold=null,open=false,live=false,tapMode=false,E=0,rolling=false,quitArm=0;
@@ -189,7 +183,7 @@ function canShake(){
 }
 function rolled(){
  const g=S.g;g.full=inCup().length===g.dice.length;inCup().forEach(d=>d.v=1+rnd(6));
- g.shaken=true;scatter();if(S.game==='m'){g.phase='roll';g.note='';g.by=null}
+ g.shaken=true;scatter();if(S.game==='m'){g.phase='roll';g.by=null}
  if(S.game==='s'&&g.throws+1>=g.limit){ // letzter Wurf bleibt verdeckt, gleich weiter zum Nächsten
   const p=g.order[g.i];g.throws++;g.shaken=false;g.must=false;finish(true);
   if(g.phase==='play'){g.ready=false;g.hand=p}
@@ -296,7 +290,7 @@ async function enable(){
 const WHY={app:'In der Claude-App ist der Bewegungssensor gesperrt. Öffne die Seite in Safari. Bis dahin: Becher antippen.',nein:'Das iPhone hat die Bewegung abgelehnt. Schließ Safari ganz, öffne die Seite neu und tippe auf „Erlauben“.',still:'Es kommt noch keine Bewegung an. Tippe noch einmal auf „Schütteln einschalten“.',kein:'Dieses Gerät hat keinen Bewegungssensor. Tippe den Becher an.'};
 $('shake').onclick=e=>{e.stopPropagation();enable()};
 addEventListener('click',e=>{wakeAudio();if(S.play&&!live&&!tapMode&&e.target.id!=='shake')enable()},true);
-$('cup').onclick=()=>{if(!tapMode||!canShake()||rolling)return;let n=0;const id=setInterval(()=>{ax=Math.random()*2-1;ay=Math.random()*2-1;kick(.4);if(++n>9)clearInterval(id)},75)};
+$('cup').onclick=()=>{const m=S.g;if(!tapMode&&S.game==='m'&&m&&m.phase==='reveal'&&m.by!=null&&!open){[m.turn,m.by]=[m.by,m.turn];save();ui();return}if(!tapMode||!canShake()||rolling)return;let n=0;const id=setInterval(()=>{ax=Math.random()*2-1;ay=Math.random()*2-1;kick(.4);if(++n>9)clearInterval(id)},75)};
 $('lift').onclick=()=>{manual=!open;measure()};$('stand').onclick=()=>{stand=!stand;ui()};
 
 const root=document.documentElement,fsOn=root.requestFullscreen||root.webkitRequestFullscreen,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -305,7 +299,7 @@ $('full').onclick=()=>{try{const p=fsOn.call(root);if(p)p.catch(()=>{$('full').h
 for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{fsUi();measure()});fsUi();
 
 /* ---------- Oberfläche ---------- */
-const lifted=()=>{const g=S.g;if(!S.play||!open||!g)return false;return S.game==='s'?g.throws>0||g.phase!=='play':g.phase==='look'||g.phase==='reveal'||g.phase==='over'};
+const lifted=()=>{const g=S.g;if(!S.play||!open||!g)return false;return S.game==='s'?g.throws>0||g.phase!=='play':g.phase==='look'||g.phase==='reveal'};
 const tappable=()=>S.game==='s'&&lifted()&&S.g.phase==='play'&&S.g.throws<S.g.limit&&!S.g.must;
 const act=f=>()=>{f();save();ui()};
 function ui(){
@@ -341,13 +335,14 @@ function ui(){
   }
  }else{
   const p=g.turn;
-  if(g.phase==='roll')h=g.shaken?`${N[p]}: heimlich aufklappen`:`${N[p]}: ${g.note?g.note+', ':''}schütteln`;
+  if(g.phase==='roll')h=g.shaken?`${N[p]}: heimlich aufklappen`:`${N[p]}: schütteln`;
   if(g.phase==='pass')h=`${N[p]}: schütteln oder aufdecken`;
-  if(g.phase==='reveal'){T='Wer hat verloren?';X='Antippen zieht ein Leben ab. Oder einfach weiterschütteln.';for(const q of[g.by,p])A.push(btn(N[q],act(()=>lost(q)),'q'))}
-  if(g.phase==='over'){L=true;T=N[g.lives.findIndex(x=>x>0)]+' gewinnt';A.push(btn('Nochmal spielen',act(newM)))}
+  if(g.phase==='reveal')h='Verlierer fängt an: schütteln'+(tapMode?'':'. Falscher Name? Becher antippen');
  }
- if(stand&&!T){T='Stand';A.push(btn('Zurück zum Becher',()=>{stand=false;ui()}))}
- $('sheet').hidden=open||!T;$('foot').hidden=!L;
+ if(stand&&!T){A.push(btn('Zurück zum Becher',()=>{stand=false;ui()}));
+  if(S.game==='s')T='Stand';else{T='Neu starten?';A.unshift(btn('Neustart',act(()=>{newM();stand=false}),'q'));A.push(btn('Zur Startseite',act(()=>{S.play=false;S.g=null;stand=false}),'q'))}}
+ $('stand').textContent=S.game==='s'?'Stand':'Neustart';
+ $('sheet').hidden=open||!T;L=L&&S.game==='s';$('foot').hidden=!L;
  if(tapMode&&canShake()&&!g.shaken)h=h.replace('schütteln','Becher antippen');
  if(!live&&!tapMode)h='Einmal tippen, dann schütteln';
  $('shake').hidden=live||why==='app'||why==='kein';
@@ -357,11 +352,10 @@ function ui(){
  $('acts').replaceChildren(...A);$('claims').replaceChildren(...C);$('mid').textContent=L?M:'';
  $('lift').style.display=(S.seen&&live)||(T&&!open)?'none':'';$('lift').textContent=open?'Zuklappen':'Aufklappen';
  $('list').replaceChildren(...(L?N:[]).map((n,i)=>{
-  const s=S.game==='s',li=el('li',null,(s?g.phase==='play'&&g.order[g.i]===i:g.turn===i&&g.phase!=='over')?'on':(s?!g.act.includes(i):!g.lives[i])?'off':'');
-  const r=s&&g.res.find(x=>x.p===i),c=s?g.chips[i]:g.lives[i],k=el('div',null,'dk'+(s?'':' l'));
-  for(let j=0;j<c;j++)k.append(el('i'));
-  k.setAttribute('aria-label',s?deck(c):c+' Leben');k.setAttribute('role','img');
-  li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d,r.full).t} in ${r.t0}`):s?'':c?'':'raus'),k);return li}));
+  const li=el('li',null,g.phase==='play'&&g.order[g.i]===i?'on':!g.act.includes(i)?'off':''),r=g.res.find(x=>x.p===i),k=el('div',null,'dk');
+  for(let j=0;j<g.chips[i];j++)k.append(el('i'));
+  k.setAttribute('aria-label',deck(g.chips[i]));k.setAttribute('role','img');
+  li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d,r.full).t} in ${r.t0}`):''),k);return li}));
  $('dice').replaceChildren(...(tappable()?g.dice.map((d,i)=>{const b=btn('',act(()=>{d.out=!d.out;sound(.8,700,.06)}),'die');b.setAttribute('aria-label',`Würfel ${d.v} ${d.out?'zurücklegen':'rauslegen'}`);b.dataset.i=i;b.hidden=!!S.ones&&d.v!==1&&!d.out;return b}):[]));
 }
 $('r0').onclick=act(()=>S.ones=false);$('r1').onclick=act(()=>S.ones=true);

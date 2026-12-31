@@ -82,7 +82,7 @@ details p{margin-bottom:10px}
  <button id="go"></button>
  <button id="full" class="q" hidden>Vollbild</button><p id="note"></p>
  <details><summary>So zählt die App</summary>
- <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Als Straße zählen nur 1 2 3 und 4 5 6. Jule und Straße gelten nur, wenn alle drei Würfel aus einem Wurf kommen. Zusammengewürfelt zählen sie wie jede andere Zahl. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
+ <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Als Straße zählen nur 1 2 3 und 4 5 6. Jule, General und Straße gelten nur, wenn alle drei Würfel aus einem Wurf kommen. Zusammengewürfelt zählen sie wie jede andere Zahl. Nur Schock aus und die anderen Schocks darfst du zusammenwürfeln. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
  <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
  <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Wer verloren hat, macht ihr am Tisch aus, der Verlierer fängt wieder an. Steht dann der falsche Name auf dem Becher, tippt ihr einmal darauf.</p></details>
 </div></div>
@@ -129,7 +129,7 @@ function rate(d,full){ // full: alle drei Würfel kamen aus einem einzigen Wurf
  if(k==='111')return{r:900,n:13,t:'Schock aus'};
  if(full!==false&&k==='421')return{r:800,n:7,t:'Jule'};
  if(a[1]===1)return{r:700+a[0],n:a[0],t:'Schock '+a[0]};
- if(a[0]===a[2])return{r:600+a[0],n:3,t:'General '+a[0]};
+ if(full!==false&&a[0]===a[2])return{r:600+a[0],n:3,t:'General '+a[0]};
  if(full!==false&&(k==='321'||k==='654'))return{r:500+a[0],n:2,t:'Straße '+[...a].reverse().join(' ')};
  return{r:+k/10,n:1,t:a.join(' ')};
 }

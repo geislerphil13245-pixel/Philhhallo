@@ -80,7 +80,7 @@ details p{margin-bottom:10px}
  <details><summary>So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
  <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch.</p><p>Zwei Sechsen darfst du in eine Eins drehen, wenn du noch einen Wurf hast.</p>
- <p><b>Meiern:</b> Würfeln, geheim anschauen, zuklappen, ansagen, weitergeben. Der Nächste glaubt es und würfelt selbst, oder deckt auf. 2 1 ist Meier und kostet zwei Leben, wenn er stimmt.</p></details>
+ <p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Nach dem Aufdecken könnt ihr antippen, wer verloren hat. Liegt ein echter Meier (2 1) drunter und der Zweifler verliert, kostet das zwei Leben.</p></details>
 </div></div>
 <script src="three.min.js"></script>
 <!-- Würfelgeräusche: gekürzte Aufnahmen aus @3d-dice/dice-box-threejs 0.0.12
@@ -163,32 +163,29 @@ function onward(){
 function sixes(){const g=S.g,s=g.dice.filter(x=>x.v===6);if(s.length<2)return;s.slice(0,s.length-1).forEach(x=>{x.v=1;x.out=true});s[s.length-1].out=false;g.must=true;g.ready=true}
 
 /* ---------- Regeln Meiern ---------- */
-const CL=[31,32,41,42,43,51,52,53,54,61,62,63,64,65,11,22,33,44,55,66,21];
-const cv=v=>v===21?'Meier':v%11===0?'Pasch '+v%10:String(v);
 const mval=d=>Math.max(...d)*10+Math.min(...d);
 const mnext=p=>{const l=S.g.lives;do p=(p+1)%l.length;while(l[p]<=0);return p};
-function newM(){S.g={lives:S.names.map(()=>6),turn:0,prev:null,by:null,dice:[1,1].map(v=>({v,out:false})),shaken:false,phase:'roll',msg:''}}
-function claim(c){const g=S.g;g.prev=c;g.by=g.turn;g.turn=mnext(g.turn);g.phase='pass';g.shaken=false}
-function doubt(){
- const g=S.g,N=S.names,a=mval(g.dice.map(x=>x.v)),ok=CL.indexOf(a)>=CL.indexOf(g.prev),lose=ok?g.turn:g.by,n=ok&&a===21?2:1;
- g.lives[lose]=Math.max(0,g.lives[lose]-n);
- g.msg=`${N[g.by]} hat ${cv(g.prev)} gesagt, darunter liegt ${cv(a)}. ${N[lose]} verliert ${n===1?'ein Leben':'zwei Leben'}.`;
- g.ok=ok;g.turn=g.lives[lose]?lose:mnext(lose);
- g.seen=false;g.phase=g.lives.filter(x=>x>0).length===1?'over':'reveal';
+// Angesagt wird nur laut am Tisch. roll: würfeln, look: heimlich gucken, pass: weitergeben, reveal: aufgedeckt
+function newM(){S.g={lives:S.names.map(()=>6),turn:0,by:null,dice:[1,1].map(v=>({v,out:false})),shaken:false,phase:'roll',note:''}}
+function lost(p){
+ const g=S.g,n=p===g.turn&&mval(g.dice.map(x=>x.v))===21?2:1;g.lives[p]=Math.max(0,g.lives[p]-n);g.by=null;
+ if(g.lives.filter(x=>x>0).length===1){g.phase='over';return}
+ g.note=g.lives[p]?`noch ${g.lives[p]} Leben`:'';g.turn=g.lives[p]?p:mnext(p);g.phase='roll';g.shaken=false;
 }
+if(S.g&&S.game==='m'&&'prev'in S.g)newM();
 
 /* ---------- Auf / Zu / Schütteln ---------- */
-let blind=false,stand=false,manual=null,fold=null,open=false,live=false,tapMode=false,E=0,rolling=false,quitArm=0;
+let closedAt=0,flips=[],pv0=null,blind=false,stand=false,manual=null,fold=null,open=false,live=false,tapMode=false,E=0,rolling=false,quitArm=0;
 const big=()=>innerWidth*innerHeight>420000;
 const inCup=()=>S.g?S.g.dice.filter(d=>!d.out):[];
 function canShake(){
  const g=S.g;if(!S.play||open||!g)return false;
  if(S.game==='s')return g.phase==='play'&&g.ready&&g.throws<g.limit&&inCup().length>0;
- return g.phase==='roll';
+ return g.phase==='roll'||g.phase==='pass'||g.phase==='reveal';
 }
 function rolled(){
  const g=S.g;inCup().forEach(d=>d.v=1+rnd(6));
- g.shaken=true;scatter();
+ g.shaken=true;scatter();if(S.game==='m'){g.phase='roll';g.note='';g.by=null}
  if(S.game==='s'&&g.throws+1>=g.limit){ // letzter Wurf bleibt verdeckt, gleich weiter zum Nächsten
   const p=g.order[g.i];g.throws++;g.shaken=false;g.must=false;finish(true);
   if(g.phase==='play'){g.ready=false;g.hand=p}
@@ -199,9 +196,12 @@ function setOpen(o){
  if(o===open)return;open=o;stand=false;blind=!o&&S.play;const g=S.g;
  if(S.play&&g){
   if(rolling){rolling=false;E=0;rolled()}
-  if(o&&g.shaken){g.shaken=false;if(S.game==='s'){g.throws++;g.must=false;g.ready=false}else g.phase='claim'}
+  if(o&&g.shaken){g.shaken=false;if(S.game==='s'){g.throws++;g.must=false;g.ready=false}else g.phase='look'}
+  else if(o&&S.game==='m'&&g.phase==='pass')g.phase='reveal';
   if(o)g.seen=true;
   if(!o&&S.game==='s'&&g.phase!=='play')g.shown=true;
+  if(!o&&S.game==='m'&&g.phase==='look'){g.phase='pass';g.by=g.turn;g.turn=mnext(g.turn)}
+  if(!o){closedAt=performance.now();flips=[]}
  }
  save();ui();
 }
@@ -259,6 +259,11 @@ function onMotion(e){
  if(!live){live=true;tapMode=false;ui()}
  const x=a?a.x:g.x,y=a?a.y:g.y,z=a?a.z:g.z,m=a?Math.hypot(x,y,z):Math.abs(Math.hypot(x,y,z)-9.8);
  if(!open){swx+=(Math.max(-1,Math.min(1,x/14))-swx)*.35;swy+=(Math.max(-1,Math.min(1,y/14))-swy)*.35;if(m>1.2)wake()}
+ // Liegt beim Meiern noch ein Wurf drunter, zählt nur richtiges Hin-und-her-Schütteln, nicht das Weitergeben
+ if(S.game==='m'&&S.g&&!rolling&&(S.g.phase==='pass'||S.g.phase==='reveal')){
+  const n=performance.now();if(m>7){if(pv0&&pv0[0]*x+pv0[1]*y+pv0[2]*z<0)flips.push(n);pv0=[x,y,z]}
+  flips=flips.filter(q=>n-q<1500);if(n-closedAt<900||flips.length<4)return;
+ }
  if(m>5.5){ax=Math.max(-1,Math.min(1,x/18));ay=Math.max(-1,Math.min(1,y/18));kick(Math.min(.35,m/45))}
 }
 /* Bewegung freigeben: erst Claude (lädt die Seite neu), dann das iPhone (braucht einen frischen Tipp) */
@@ -296,7 +301,7 @@ $('full').onclick=()=>{try{const p=fsOn.call(root);if(p)p.catch(()=>{$('full').h
 for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{fsUi();measure()});fsUi();
 
 /* ---------- Oberfläche ---------- */
-const lifted=()=>{const g=S.g;if(!S.play||!open||!g)return false;return S.game==='s'?g.throws>0||g.phase!=='play':g.phase==='claim'||g.phase==='reveal'||g.phase==='over'};
+const lifted=()=>{const g=S.g;if(!S.play||!open||!g)return false;return S.game==='s'?g.throws>0||g.phase!=='play':g.phase==='look'||g.phase==='reveal'||g.phase==='over'};
 const tappable=()=>S.game==='s'&&lifted()&&S.g.phase==='play'&&S.g.throws<S.g.limit&&!S.g.must;
 const act=f=>()=>{f();save();ui()};
 function ui(){
@@ -330,14 +335,10 @@ function ui(){
   }
  }else{
   const p=g.turn;
-  if(g.phase==='roll')h=g.shaken?`${N[p]}: heimlich aufklappen`:`${N[p]}: schütteln`;
-  if(g.phase==='claim'){T=N[p]+', was sagst du an?';X=g.prev?`Mehr als ${cv(g.prev)}. Lügen ist erlaubt.`:'Lügen ist erlaubt.';C=CL.slice(g.prev?CL.indexOf(g.prev)+1:0).map(c=>btn(cv(c),act(()=>claim(c)),'q'))}
-  if(g.phase==='pass'){const m=g.prev===21;T=`${N[g.by]} sagt ${cv(g.prev)}`;X=m?`${N[p]}, Meier kann keiner schlagen.`:`Gib das Handy an ${N[p]}.`;
-   if(!m)A.push(btn('Glauben und würfeln',act(()=>g.phase='roll')));A.push(btn('Aufdecken',act(doubt),m?'':'q'))}
-  if(g.phase==='reveal'||g.phase==='over'){
-   if(!g.seen)h='Aufklappen: Was liegt drunter?';
-   else{L=true;T=g.phase==='over'?N[g.lives.findIndex(x=>x>0)]+' gewinnt':g.ok?'Stimmt':'Gelogen';X=g.msg+(g.phase==='over'?'':` ${N[g.turn]} fängt an.`);
-    A.push(g.phase==='over'?btn('Nochmal spielen',act(newM)):btn('Weiter',act(()=>{g.phase='roll';g.prev=null;g.by=null})))}}
+  if(g.phase==='roll')h=g.shaken?`${N[p]}: heimlich aufklappen`:`${N[p]}: ${g.note?g.note+', ':''}schütteln`;
+  if(g.phase==='pass')h=`${N[p]}: schütteln oder aufdecken`;
+  if(g.phase==='reveal'){T='Wer hat verloren?';X='Antippen zieht ein Leben ab. Oder einfach weiterschütteln.';for(const q of[g.by,p])A.push(btn(N[q],act(()=>lost(q)),'q'))}
+  if(g.phase==='over'){L=true;T=N[g.lives.findIndex(x=>x>0)]+' gewinnt';A.push(btn('Nochmal spielen',act(newM)))}
  }
  if(stand&&!T){T='Stand';A.push(btn('Zurück zum Becher',()=>{stand=false;ui()}))}
  $('sheet').hidden=open||!T;$('foot').hidden=!L;

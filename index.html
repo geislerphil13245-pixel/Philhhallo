@@ -76,7 +76,7 @@ details p{margin-bottom:10px}
  <button id="full" class="q" hidden>Vollbild</button><p id="note"></p>
  <details><summary>So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Wer alle 13 hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
- <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen.</p><p>Zwei Sechsen darfst du in eine Eins drehen, wenn du noch einen Wurf hast.</p>
+ <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Aufgedeckt wird am Ende der Runde.</p><p>Zwei Sechsen darfst du in eine Eins drehen, wenn du noch einen Wurf hast.</p>
  <p><b>Meiern:</b> Würfeln, geheim anschauen, zuklappen, ansagen, weitergeben. Der Nächste glaubt es und würfelt selbst, oder deckt auf. 2 1 ist Meier und kostet zwei Leben, wenn er stimmt.</p></details>
 </div></div>
 <script src="three.min.js"></script>
@@ -133,10 +133,10 @@ function evaluate(res){ // höchster zuerst: weniger Würfe, dann früher
 const die3=()=>[1,1,1].map(v=>({v,out:false}));
 function newS(){const n=S.names.length;S.g={half:1,stock:13,chips:Array(n).fill(0),act:[...Array(n).keys()],losers:[]};round(0)}
 function round(start){const g=S.g,k=Math.max(0,g.act.indexOf(start));g.order=[...g.act.slice(k),...g.act.slice(0,k)];g.i=0;g.limit=3;g.res=[];g.phase='play';g.msg='';turn()}
-function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true}
-function finish(){
+function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null}
+function finish(blind){
  const g=S.g;if(g.phase!=='play'||!g.throws||g.must)return;
- g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),t0:g.throws});
+ g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),t0:g.throws,blind:blind===true});
  if(g.i===0)g.limit=g.throws;
  if(++g.i<g.order.length)return turn();
  const{hi,lo}=evaluate(g.res),N=S.names;let n;
@@ -185,7 +185,12 @@ function canShake(){
 }
 function rolled(){
  const g=S.g;inCup().forEach(d=>d.v=1+rnd(6));
- g.shaken=true;scatter();save();ui();
+ g.shaken=true;scatter();
+ if(S.game==='s'&&g.throws+1>=g.limit){ // letzter Wurf bleibt verdeckt, gleich weiter zum Nächsten
+  const p=g.order[g.i];g.throws++;g.shaken=false;g.must=false;finish(true);
+  if(g.phase==='play'){g.ready=false;g.hand=p}
+ }
+ save();ui();
 }
 function setOpen(o){
  if(o===open)return;open=o;stand=false;blind=!o&&S.play;const g=S.g;
@@ -305,6 +310,7 @@ function ui(){
   M=['Erste Hälfte','Zweite Hälfte','Finale'][g.half-1]+(g.stock?`, noch ${deck(g.stock)} in der Mitte`:', die Mitte ist leer');
   if(g.phase==='play'){
    h=g.shaken?'Aufklappen':`${N[p]}: ${g.throws?inCup().length+(inCup().length===1?' Würfel ':' Würfel '):''}schütteln`;
+   if(g.hand!=null&&!g.ready){T=`${N[p]} ist dran`;X=`Der letzte Wurf von ${N[g.hand]} bleibt bis zum Ende der Runde verdeckt.`;A.push(btn(`Los, ${N[p]}`,act(()=>g.ready=true)))}
    if(!g.ready&&g.throws){
     const r=rate(g.dice.map(d=>d.v)),left=g.throws<g.limit,n=inCup().length;T=`${N[p]}: ${r.t}`;X=`Wurf ${g.throws} von ${g.limit}`;
     if(left&&n)A.push(btn(n===3?'Alle nochmal würfeln':n===1?'1 Würfel nochmal':n+' Würfel nochmal',act(()=>g.ready=true),'q'));
@@ -343,7 +349,7 @@ function ui(){
   const r=s&&g.res.find(x=>x.p===i),c=s?g.chips[i]:g.lives[i],k=el('div',null,'dk'+(s?'':' l'));
   for(let j=0;j<c;j++)k.append(el('i'));
   k.setAttribute('aria-label',s?deck(c):c+' Leben');k.setAttribute('role','img');
-  li.append(el('b',n),el('span',r?`${rate(r.d).t} in ${r.t0}`:s?'':c?'':'raus'),k);return li}));
+  li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d).t} in ${r.t0}`):s?'':c?'':'raus'),k);return li}));
  $('dice').replaceChildren(...(tappable()?g.dice.map((d,i)=>{const b=btn('',act(()=>{d.out=!d.out;sound(.8,700,.06)}),'die');b.setAttribute('aria-label',`Würfel ${d.v} ${d.out?'zurücklegen':'rauslegen'}`);b.dataset.i=i;return b}):[]));
 }
 $('gs').onclick=act(()=>S.game='s');$('gm').onclick=act(()=>S.game='m');

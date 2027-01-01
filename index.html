@@ -150,10 +150,10 @@ button{transition:transform .16s cubic-bezier(.3,1.8,.5,1),background-color .25s
 .setup #leute,.setup #rede,.setup #spruch,.setup #ansage,.setup #fuer,.setup #eigen{display:none!important}
 .netz.open #sheet{display:flex}.netz.open #sheet[hidden],.netz.open.setup #sheet{display:none}.netz #hint{padding-left:66px;padding-right:66px}
 @media(min-aspect-ratio:11/10){.netz.open #sheet{left:auto;top:0;width:min(400px,42%);border-radius:24px 0 0 24px;justify-content:center;animation-name:seit}}
-</style></head><body class="setup">
+#bilanz{display:grid;gap:8px}#bilanz[hidden]{display:none}#bilanz>b{font-weight:800;font-size:18px;margin-top:6px}#bilanz p{margin:0;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--q) 72%,transparent);border-left:5px solid color-mix(in srgb,var(--ink) 40%,transparent);font-size:16px;line-height:1.35}#bilanz .ja{border-left-color:#e5533d}#bilanz .nein{border-left-color:#3fae5f}#bilanz em{font-style:normal;font-weight:800}.balk{display:flex;gap:3px;height:9px;margin-top:7px}.balk i{flex:1 1 0;border-radius:5px;background:color-mix(in srgb,var(--ink) 40%,transparent)}#bilanz .balk .ja{background:#e5533d}#bilanz .balk .nein{background:#3fae5f}</style></head><body class="setup">
 <div id="app">
  <div id="stage"><button id="cup" aria-label="Becher schütteln"></button><div id="dice"></div><div id="labels"></div><div id="foes" role="group" aria-label="Rausgelegte Würfel der anderen"></div><div id="drink" role="alert" hidden><b></b><span></span></div><button id="turn" hidden></button><p id="hint" aria-live="polite"></p><button id="next">weiter</button><button id="stand">Stand</button><button id="shake">Schütteln einschalten</button><button id="lift">Aufklappen</button><div id="leute"></div><span id="eigen" class="blase" hidden></span><div id="ansage" hidden></div><button id="fuer" hidden></button><div id="spruch" hidden></div><button id="rede" hidden aria-label="Spruch rufen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg></button><div id="blitz"></div><div id="knall" role="status"></div></div>
- <section id="sheet" hidden><h1 id="title"></h1><p id="text" aria-live="polite"></p><div id="claims"></div><div id="acts" class="row"></div><div id="mid"></div><ul id="list"></ul><div id="foot" hidden><button id="opt2">Designs und Regeln</button><button id="quit">Spiel beenden</button></div></section>
+ <section id="sheet" hidden><h1 id="title"></h1><p id="text" aria-live="polite"></p><div id="claims"></div><div id="acts" class="row"></div><div id="mid"></div><ul id="list"></ul><div id="bilanz" hidden></div><div id="foot" hidden><button id="opt2">Designs und Regeln</button><button id="quit">Spiel beenden</button></div></section>
 </div>
 <div id="setup"><header id="kopf"><h1 aria-label="Einfach schocken"></h1></header>
  <div id="panel">
@@ -173,13 +173,14 @@ button{transition:transform .16s cubic-bezier(.3,1.8,.5,1),background-color .25s
    <button class="sw" role="switch" data-s="mute"><span><b>Ton</b><small>Jedes Design klingt anders.</small></span><i></i></button>
    <button class="sw" role="switch" data-s="still"><span><b>Hintergrundklänge</b><small>Leise Stimmung passend zum Design.</small></span><i></i></button>
    <button class="sw" role="switch" data-s="kipp"><span><b>Handy kippen zum Gucken</b><small>Nach dem Schütteln hinlegen und zu dir kippen, dann geht der Becher hoch.</small></span><i></i></button>
+   <button class="sw" role="switch" data-s="ansage"><span><b>Wurf groß ansagen</b><small>Beim Aufdecken steht quer im Bild, was es ist, zum Beispiel „Schock 6“.</small></span><i></i></button>
    <button class="sw" role="switch" data-s="fx"><span><b>Volle Effekte</b><small>Funken, Staub und Stimmung in der Luft. Ausschalten spart Akku.</small></span><i></i></button>
    <button class="sw" role="switch" data-s="nofoes"><span><b>Becher der anderen zeigen</b><small>Klein am oberen Rand, mit den rausgelegten Würfeln.</small></span><i></i></button>
    <button id="full" class="q" hidden>Vollbild</button>
    <details><summary>Anleitung: So zählt die App</summary>
  <p><b>Schocken:</b> Schock aus (1 1 1) beendet die Hälfte sofort. Danach Jule (1 2 4) mit 7 Deckeln, Schock 6 bis Schock 2 mit so vielen Deckeln wie die Zahl, General mit 3, Straße mit 2, alles andere mit 1. Jule, General und Straße gelten nur, wenn alle drei Würfel aus einem Wurf kommen. Schock aus und die anderen Schocks darfst du zusammenwürfeln. Was davon gilt, stellt ihr unter „Regeln“ ein. Der Erste legt fest, wie viele Würfe erlaubt sind. Bei Gleichstand gewinnt, wer weniger Würfe hatte, dann wer früher dran war. Der Tiefste bekommt die Deckel, erst aus der Mitte, danach vom Höchsten. Wer dann keine hat, ist raus. Der Becher geht trotzdem reihum, und die App sagt es keinem: Wer raus ist, tippt unten rechts auf „weiter“. Wer das tippt, obwohl er noch drin ist, muss trinken und danach trotzdem würfeln. Wer nicht aufpasst und schüttelt oder aufklappt, ist in dieser Runde wieder drin. Wer alle Deckel hat, verliert die Hälfte. Zwei verschiedene Verlierer spielen ein Finale.</p>
  <p>Nach dem Aufklappen tippst du Würfel an, um sie rauszulegen, oder schiebst sie mit dem Finger auf das Feld „Draußen“. Auf dem Tisch kannst du sie hinschieben, wo du willst. Zugeklappt wählst du dann: nochmal würfeln oder stehen lassen. Der letzte erlaubte Wurf bleibt verdeckt, danach ist gleich der Nächste dran. Wer trotzdem aufklappt, muss trinken. Haben alle gewürfelt, klappst du auf, und die Becher gehen nacheinander hoch. Was jemand rausgelegt hat, liegt vorher schon sichtbar oben auf seinem Becher, und während der Runde siehst du es klein am oberen Rand.</p><p>Zwei Sechsen darfst du in eine Eins drehen, drei Sechsen in zwei Einsen, wenn du noch einen Wurf hast. Der Knopf erscheint aufgeklappt unter den Würfeln. Die Einsen liegen dann draußen, den übrigen Würfel musst du nochmal werfen.</p>
- <p><b>Online:</b> Einer macht unter „Online“ einen Tisch auf und schickt den Link. Jeder spielt auf seinem eigenen Handy mit eigenem Becher, die anderen siehst du live am Tisch. Tippst du einen Becher an, fliegt ein Deckel rüber. Am Ende der Runde decken alle gleichzeitig auf. Deine Hausregeln gelten für den ganzen Tisch. Beim Meiern tippst du online an, was du ansagst. Die Nachrichten laufen verschlüsselt über freie Server im Netz.</p><p><b>Ohne Klapphandy:</b> Wisch den Becher nach oben, um drunter zu gucken, und wieder nach unten. Oder leg das Handy nach dem Schütteln flach hin und kipp es zu dir.</p><p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Wer verloren hat, macht ihr am Tisch aus, der Verlierer fängt wieder an. Steht dann der falsche Name auf dem Becher, tippt ihr einmal darauf.</p></details>
+ <p><b>Statistik:</b> Am Ende jeder Runde siehst du, was jeder hatte, bevor er weitergewürfelt hat, und ob Aufhören besser gewesen wäre. Am Ende des Spiels wird alles zusammengezählt.</p><p><b>Online:</b> Einer macht unter „Online“ einen Tisch auf und schickt den Link. Jeder spielt auf seinem eigenen Handy mit eigenem Becher, die anderen siehst du live am Tisch. Tippst du einen Becher an, fliegt ein Deckel rüber. Am Ende der Runde decken alle gleichzeitig auf. Deine Hausregeln gelten für den ganzen Tisch. Beim Meiern tippst du online an, was du ansagst. Die Nachrichten laufen verschlüsselt über freie Server im Netz.</p><p><b>Ohne Klapphandy:</b> Wisch den Becher nach oben, um drunter zu gucken, und wieder nach unten. Oder leg das Handy nach dem Schütteln flach hin und kipp es zu dir.</p><p><b>Meiern:</b> Schütteln, heimlich aufklappen, zuklappen, laut ansagen, weitergeben. Der Nächste schüttelt, wenn er es glaubt, oder klappt auf und deckt damit auf. Was angesagt wurde, zeigt die App nicht, also gut zuhören. Wer verloren hat, macht ihr am Tisch aus, der Verlierer fängt wieder an. Steht dann der falsche Name auf dem Becher, tippt ihr einmal darauf.</p></details>
   </div>
   <nav id="tabs" role="tablist"><button id="done" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg>Zurück</button><button role="tab" data-p="spiel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5Q12 3 17 5L20 19Q12 22 4 19Z"/><path d="M5 15Q12 18 19 15"/></svg>Spiel</button><button role="tab" data-p="design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><path d="M8 9h.01M12 7h.01M16 9h.01M7 13h.01"/></svg>Designs</button><button role="tab" data-p="regeln"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>Regeln</button><button role="tab" data-p="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M17 8q3 4 0 8"/></svg>Mehr</button></nav>
  </div>
@@ -346,18 +347,24 @@ function evaluate(res){ // höchster zuerst: weniger Würfe, dann früher
 const die3=()=>[1,1,1].map(v=>({v,out:false}));
 function newS(){const n=S.names.length;const t=RU('tot');S.g={tot:t,rid:(S.g&&S.g.rid||0),single:EIN(),half:1,stock:t,chips:Array(n).fill(0),act:[...Array(n).keys()],pool:[...Array(n).keys()],losers:[]};round(Math.max(0,S.names.indexOf(S.last)))} // der letzte Verlierer fängt an
 function round(start){const g=S.g;g.rid=(g.rid||0)+1;const k=Math.max(0,g.pool.indexOf(start));g.order=[...g.pool.slice(k),...g.pool.slice(0,k)].filter(p=>RU('um')||g.act.includes(p));g.i=0;g.limit=RU('max');g.res=[];g.shown=false;g.phase='play';g.msg='';turn()}
-function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null;g.full=true;g.back=null;g.safe=!g.act.includes(g.order[g.i])}
+function turn(){const g=S.g;g.dice=die3();g.throws=0;g.shaken=false;g.must=false;g.ready=true;g.hand=null;g.full=true;g.h=[];g.back=null;g.safe=!g.act.includes(g.order[g.i])}
 // Ohne Deckel ist man raus. Wer trotzdem schüttelt oder aufklappt, ist in dieser Runde wieder drin
 function backIn(){const g=S.g,p=g.order[g.i];g.safe=false;g.back=p;g.act.push(p);g.hand=null;g.ready=true}
 function finish(blind){
  const g=S.g;if(g.phase!=='play'||!g.throws||g.must)return;
- g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),out:g.dice.map(x=>x.out),t0:g.throws,full:g.full,blind:blind===true});
+ g.res.push({p:g.order[g.i],d:g.dice.map(x=>x.v),out:g.dice.map(x=>x.out),t0:g.throws,full:g.full,blind:blind===true,h:(g.h||[]).filter(x=>x.t0<g.throws)});
  if(g.i===0)g.limit=g.throws;
  advance();
 }
+// Vergleicht den besten Stand, bei dem man hätte aufhören können, mit dem Ergebnis
+function haette(res,x){
+ if(!x.h||!x.h.length)return null;const a=x.h.map(h=>({...h,...rate(h.d,h.full)})).sort((a,b)=>b.r-a.r||a.t0-b.t0)[0],e=rate(x.d,x.full),w=a.r>e.r?1:a.r<e.r?-1:0;
+ return{p:x.p,a,e,w,teuer:w>=0&&evaluate(res).lo.p===x.p&&evaluate(res.map(y=>y===x?{...x,d:a.d,full:a.full,t0:a.t0}:y)).lo.p!==x.p};
+}
+function zaehle(g){g.bil=g.bil||S.names.map(()=>[0,0,0,0]);for(const x of g.res){const v=haette(g.res,x);if(v){const b=g.bil[v.p];b[v.w>0?1:v.w<0?0:2]++;if(v.teuer)b[3]++}}}
 function advance(){
  const g=S.g;if(++g.i<g.order.length)return turn();
- const{hi,lo,all}=evaluate(g.res),N=S.names;let n;g.pre={stock:g.stock,chips:[...g.chips]};g.to=lo.p;
+ const{hi,lo,all}=evaluate(g.res),N=S.names;let n;zaehle(g);g.pre={stock:g.stock,chips:[...g.chips]};g.to=lo.p;
  if(hi.r===900){g.chips.fill(0);g.chips[lo.p]=g.tot||13;g.stock=0;g.msg=`${N[hi.p]} hat Schock aus. ${N[lo.p]} bekommt alle ${g.tot||13} Deckel.`}
  else if(g.stock){n=Math.min(hi.n,g.stock);g.stock-=n;g.chips[lo.p]+=n;g.msg=`${N[hi.p]} hat ${hi.t}. ${N[lo.p]} bekommt ${deck(n)} aus der Mitte.`}
  else{ // hat der Höchste selbst keine Deckel, gibt der Nächsthöchste, der welche hat
@@ -457,7 +464,7 @@ function uebernimm(m){
  const alt=S.g,warP=S.play,warI=warP?wer():-1,N=S.netz;Object.assign(N,{n:m.n,by:m.by,ids:m.ids,rules:m.rules||{},single:!!m.single,ones:!!m.ones});gesendet=kern(m);
  S.game=m.game==='m'?'m':'s';S.names=m.names.map(x=>x.slice(0,14));S.last=m.last;const gleich=alt&&warP&&alt.rid===m.g.rid&&alt.phase===m.g.phase;S.g=m.g;S.g.shown=gleich?!!alt.shown:false;S.play=true;if(!warP){page=null;start3d()}
  const j=wer(),w0=S.g; // Mitfiebern: was der andere gerade aufgedeckt hat, knallt bei allen
- if(S.game==='s'&&j>=0&&j===warI&&j!==ich()&&w0.throws>(alt.throws||0)&&gleich){const q=rate(w0.dice.map(d=>d.v),w0.full),a=q.r>=900?2.6:q.r>=700?1.5:q.r>=500?1.1:.5;F[N.ids[j]]=Object.assign(F[N.ids[j]]||{},{sh:0});if(on())heben(ac,out,ac.currentTime,.6);if(q.r>=500)knall(q.t+(q.r>=700?'!':''),q.r>=900?2600:1400,q.r>=900);if(q.r>=900)blitz();if(FX)FX.dort(j,a)}
+ if(S.game==='s'&&j>=0&&j===warI&&j!==ich()&&w0.throws>(alt.throws||0)&&gleich){const q=rate(w0.dice.map(d=>d.v),w0.full),a=q.r>=900?2.6:q.r>=700?1.5:q.r>=500?1.1:.5;F[N.ids[j]]=Object.assign(F[N.ids[j]]||{},{sh:0});if(on())heben(ac,out,ac.currentTime,.6);if(q.r>=500)sagAn(q.t+(q.r>=700?'!':''),q.r>=900?2600:1400,q.r>=900);if(q.r>=900)blitz();if(FX)FX.dort(j,a)}
  if(wer()!==warI||!warP){for(const k in F)F[k].hoch=false;if(wer()===ich()&&(S.game!=='m'||S.g.phase!=='reveal')){if(!big())manual=null;scatter();dran()}}
  if(S.game==='m'&&S.g.phase==='reveal'&&!gleich)meierZeigen();
  save();measure();ui()}
@@ -467,7 +474,7 @@ const start3d=()=>{enable();manual=null;open=big()};
 const ANS=[31,32,41,42,43,51,52,53,54,61,62,63,64,65,11,22,33,44,55,66,21],rang=v=>ANS.indexOf(v),echt=g=>{const[a,b]=g.dice.map(d=>d.v).sort((x,y)=>y-x);return a*10+b};
 const nenn=v=>v===21?'Meier':v%11===0?v/11+'er-Pasch':''+v;
 function urteil(g){const r=echt(g),ok=rang(r)>=rang(g.say),l=ok?g.turn:g.by;g.ur=`${S.names[g.by]} hat ${nenn(g.say)} gesagt, es war ${nenn(r)}. ${S.names[l]} verliert und fängt an.`;g.lo=l;g.turn=l}
-function meierZeigen(){const g=S.g,r=echt(g);revAb=performance.now();knall(nenn(r)+(r===21?'!':''),1700,r===21);if(r===21)blitz();if(!klang('auf',1))sound(1,900);if(on())heben(ac,out,ac.currentTime);setTimeout(()=>{if(S.g===g&&g.lo!=null){knall(S.names[g.lo]+' verliert!',2000);klang('ende')}},1900);setTimeout(()=>{if(S.g===g&&g.phase==='reveal')runter();ui()},5100);if(FX)FX.auf(r===21?2.6:1)}
+function meierZeigen(){const g=S.g,r=echt(g);revAb=performance.now();sagAn(nenn(r)+(r===21?'!':''),1700,r===21);if(r===21)blitz();if(!klang('auf',1))sound(1,900);if(on())heben(ac,out,ac.currentTime);setTimeout(()=>{if(S.g===g&&g.lo!=null){knall(S.names[g.lo]+' verliert!',2000);klang('ende')}},1900);setTimeout(()=>{if(S.g===g&&g.phase==='reveal')runter();ui()},5100);if(FX)FX.auf(r===21?2.6:1)}
 // Tisch aufmachen, mitspielen, gehen
 function anTisch(code,neu){
  const name=$('ich').value.trim().slice(0,14);if(!name){$('ich').focus();$('ich').classList.remove('fehlt');$('ich').offsetWidth;$('ich').classList.add('fehlt');S.will=code;return}
@@ -523,7 +530,7 @@ function setOpen(o){
  if(S.play&&g&&(!S.netz||wer()===ich())){
   if(rolling){rolling=false;E=0;rolled()}
   if(o&&S.game==='s'&&g.phase==='play'&&g.safe&&g.ready)backIn();
-  if(o&&g.shaken){g.shaken=false;if(S.game==='s'){g.throws++;g.must=false;g.ready=false}else g.phase='look'}
+  if(o&&g.shaken){g.shaken=false;if(S.game==='s'){g.throws++;(g.h=g.h||[]).push({d:g.dice.map(x=>x.v),t0:g.throws,full:g.full});g.must=false;g.ready=false}else g.phase='look'}
   else if(o&&S.game==='m'&&g.phase==='pass'&&S.netz){if(g.say){g.phase='reveal';urteil(g);meierZeigen()}}
   else if(o&&S.game==='m'&&g.phase==='pass'){ // aufgedeckt: Klang wie beim Schocken, beim echten Meier das große Finale. Heimliches Gucken bleibt still
    g.phase='reveal';const v=g.dice.map(d=>d.v),k=v[0]+v[1];if(!klang('auf',k))sound(1,900);if(k===3)setTimeout(()=>klang('ende'),750);
@@ -531,8 +538,8 @@ function setOpen(o){
   if(o)g.seen=true;
   if(o&&on()&&(g.phase==='reveal'||S.game==='s'&&g.phase==='play'&&g.throws&&!g.ready))heben(ac,out,ac.currentTime+.02);
   if(o&&FX&&lifted()&&!(S.netz&&g.phase==='reveal')&&!(S.game==='s'&&g.phase!=='play')){ // gutes Ergebnis knallt, aber nur fürs Auge, damit es keiner hört
-   let s=.7;if(S.game==='s'){const r=rate(g.dice.map(d=>d.v),g.full);s=r.r>=900?2.6:r.r>=700?1.5:r.r>=500?1.2:.7;if(r.r>=500)knall(r.t+(r.r>=700?'!':''),r.r>=900?2600:1300,r.r>=900);if(r.r>=900)blitz()}
-   else if(g.phase==='reveal'){const[a,b]=g.dice.map(d=>d.v).sort((x,y)=>y-x);s=a===2&&b===1?2.6:a===b?1.6:1;knall(a===2&&b===1?'Meier!':a===b?a+'er-Pasch!':''+a+b,s>2?2600:1400,s>2);if(s>2)blitz()}
+   let s=.7;if(S.game==='s'){const r=rate(g.dice.map(d=>d.v),g.full);s=r.r>=900?2.6:r.r>=700?1.5:r.r>=500?1.2:.7;if(r.r>=500)sagAn(r.t+(r.r>=700?'!':''),r.r>=900?2600:1300,r.r>=900);if(r.r>=900)blitz()}
+   else if(g.phase==='reveal'){const[a,b]=g.dice.map(d=>d.v).sort((x,y)=>y-x);s=a===2&&b===1?2.6:a===b?1.6:1;sagAn(a===2&&b===1?'Meier!':a===b?a+'er-Pasch!':''+a+b,s>2?2600:1400,s>2);if(s>2)blitz()}
    FX.auf(s)}
   if(!o&&S.game==='s'&&g.phase!=='play')g.shown=true;
   if(!o&&S.game==='m'&&g.phase==='look'){g.phase='pass';g.by=g.turn;g.turn=mnext(g.turn)}
@@ -848,6 +855,7 @@ for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventLis
 /* ---------- Oberfläche ---------- */
 // Knall: großes Wort quer übers Bild, dazu auf Wunsch ein Blitz
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let knT=0;
+const sagAn=(...a)=>{if(S.ansage)knall(...a)}; // nennt den Wurf, nur wenn eingeschaltet
 const knall=(t,ms=1300,fett)=>{const k=$('knall'),b=el('b',t);k.className=fett?'fett':'';k.style.setProperty('--ms',ms+'ms');k.replaceChildren(b);clearTimeout(knT);knT=setTimeout(()=>k.replaceChildren(),ms)};
 const blitz=()=>{if(calm||S.fx===0)return;const b=$('blitz');b.className='';b.offsetWidth;b.className='an'};
 let page=null,pgNow='',engN='';const imMenu=()=>!S.play||!!page,imm=()=>page||'spiel';
@@ -884,7 +892,7 @@ function ui(){
  if(S.game==='s'){
   const p=g.order[g.i],nx=g.order[g.i+1];
   M=(g.single?'Einmal '+(g.tot||13):['Erste Hälfte','Zweite Hälfte','Finale'][g.half-1])+(g.stock?`, noch ${deck(g.stock)} in der Mitte`:', die Mitte ist leer');
-  if(g.phase==='play'&&!mein())h=ich()<0?'Du schaust zu. Beim nächsten Spiel bist du dabei.':`${N[p]} ist dran`+(r=>r&&!r.blind?`. Du hast ${rate(r.d,r.full).t}`:'')(meinWurf());
+  if(g.phase==='play'&&!mein())h=ich()<0?'Du schaust zu. Beim nächsten Spiel bist du dabei.':`${N[p]} ist dran`+(r=>r&&!r.blind?`. Du hast ${rate(r.d,r.full).t}`:'')(S.ansage?meinWurf():null);
   else if(g.phase==='play'){
    h=g.shaken?(g.back===p?N[p]+' ist wieder drin! Aufklappen':'Aufklappen'):`${N[p]}: ${g.throws?inCup().length+(inCup().length===1?' Würfel ':' Würfel '):''}schütteln`;
    if(g.hand!=null&&!g.ready&&!g.throws){T=`${N[p]} ist dran`;X=`Der letzte Wurf von ${N[g.hand]} bleibt bis zum Ende der Runde verdeckt.`;A.push(btn(`Los, ${N[p]}`,act(()=>{g.ready=true;g.hand=null})))}
@@ -922,6 +930,7 @@ function ui(){
  $('stand').style.display=open||T||(S.game==='s'&&g.phase!=='play'&&!g.shown)?'none':'';if(S.netz)$('next').style.display=mein()?$('next').style.display:'none';$('title').textContent=T;$('text').textContent=X;
  $('acts').replaceChildren(...A);$('claims').replaceChildren(...C);$('mid').textContent=L?M:'';
  $('lift').style.display=(S.seen&&live)||(T&&!open)||S.netz&&(S.game==='s'&&g.phase!=='play'||!mein()&&!(S.game==='m'&&g.phase==='reveal'))?'none':'';$('lift').textContent=klapp()?open?'Zuklappen':'Aufklappen':open?'Becher runter':'Becher hoch';
+ bilanz(L&&g.phase!=='play'&&g.shown,L&&(g.phase==='over'||g.phase==='half'||stand));
  $('list').replaceChildren(...(L?N:[]).map((n,i)=>{
   const li=el('li',null,g.phase==='play'&&g.order[g.i]===i?'on':!g.act.includes(i)?'off':''),r=g.res.find(x=>x.p===i),k=el('div',null,'dk');
   for(let j=0;j<g.chips[i];j++)k.append(el('i'));
@@ -929,6 +938,15 @@ function ui(){
   li.append(el('b',n),el('span',r?(r.blind&&g.phase==='play'?`verdeckt, ${r.t0}. Wurf`:`${rate(r.d,r.full).t} in ${r.t0}`):''),k);return li}));
  const mv=!inM&&lifted()&&mein()&&(S.game==='m'||g.phase==='play'),zs=JSON.stringify([mv,tappable(),g.dice]);
  if($('dice').dataset.z!==zs){$('dice').dataset.z=zs;$('dice').replaceChildren(...(mv?g.dice.map(wuerfel):[]))}
+}
+function bilanz(runde,gesamt){
+ const g=S.g,N=S.names,B=$('bilanz'),K=[],mal=n=>n===1?'einmal':n+'-mal';
+ if(runde){const V=g.res.map(x=>haette(g.res,x)).filter(Boolean);if(V.length)K.push(el('b','Hätte man aufhören sollen?'));
+  for(const v of V){const d=el('p',null,v.w>0?'ja':v.w<0?'nein':'');d.append(el('strong',N[v.p]),` hatte ${v.a.t} in ${v.a.t0}, am Ende ${v.e.t}. `,el('em',v.teuer?'Aufhören hätte die Runde gerettet!':v.w>0?'Aufhören wäre besser gewesen.':v.w<0?'Weiterwürfeln hat sich gelohnt.':'Hat nichts gebracht.'));K.push(d)}}
+ if(gesamt&&g.bil){const V=g.bil.map((b,p)=>({b,p})).filter(x=>x.b[0]+x.b[1]+x.b[2]);if(V.length)K.push(el('b','Weitergewürfelt im ganzen Spiel'));
+  for(const{b,p}of V){const d=el('p'),s=el('span',null,'balk');s.setAttribute('aria-hidden','true');[['nein',b[0]],['',b[2]],['ja',b[1]]].forEach(([c,n])=>{if(n){const i=el('i',null,c);i.style.flexGrow=n;s.append(i)}});
+   d.append(el('strong',N[p]),` ${mal(b[0])} gelohnt, ${mal(b[1])} wäre Aufhören besser gewesen`+(b[2]?`, ${mal(b[2])} egal`:'')+'.'+(b[3]?` ${mal(b[3])[0].toUpperCase()+mal(b[3]).slice(1)} hat es die Runde gekostet.`:''),s);K.push(d)}}
+ B.hidden=!K.length;B.replaceChildren(...K);
 }
 // Würfel antippen legt ihn raus oder zurück, ziehen schiebt ihn, wohin man will
 const darf=d=>tappable()&&(!ONES()||d.v===1||d.out);
@@ -978,7 +996,7 @@ function menue(){
  for(const b of $('tabs').querySelectorAll('[data-p]')){b.setAttribute('aria-selected',b.dataset.p===p);if(b.dataset.p==='spiel')b.hidden=S.play}$('done').hidden=!S.play;
  const id=S.theme||'kneipe',tn=$('tn');if(tn.textContent!==THEMES[id].name){tn.textContent=THEMES[id].name;tn.className='';tn.offsetWidth;tn.className='neu'}$('ti').textContent=`${TH.indexOf(id)+1} von ${TH.length}`;
  for(const b of $('themes').children)b.setAttribute('aria-pressed',b.dataset.t===id);
- for(const b of document.querySelectorAll('.sw')){const k=b.dataset.r,s=b.dataset.s;b.setAttribute('aria-checked',k?!!RU(k):s==='fx'?S.fx!==0:s==='kipp'?S.kipp!==false:!S[s])}
+ for(const b of document.querySelectorAll('.sw')){const k=b.dataset.r,s=b.dataset.s;b.setAttribute('aria-checked',k?!!RU(k):s==='fx'?S.fx!==0:s==='kipp'?S.kipp!==false:s==='ansage'?!!S.ansage:!S[s])}
  for(const b of document.querySelectorAll('.seg button'))if(b.is)b.setAttribute('aria-pressed',b.is());
  if(imMenu())passt();if(imMenu()&&p!==pgNow){pgNow=p;if(p==='design')requestAnimationFrame(()=>zeig(id,false))}if(!imMenu())pgNow='';
 }
@@ -1371,7 +1389,7 @@ function scene3d(){
   for(const o of G9){const f=F[o.id]||{},akt=w===o.i,sh=f.sh>t?1:0,hq=(t-(f.hop||-1e5))/1000;const blind=S.game==='m'||!g.res;const zeigt=S.game==='s'&&!sh&&(akt?g.throws>0&&!g.shaken&&!(f.sh>t-400):(x=>x&&!x.blind)(g.res.find(r=>r.p===o.i)));o.hw+=((f.hoch||zeigt?zeigt?1.5:1:0)-o.hw)*(1-Math.exp(-dt*9));
    const a=sh*(.5+.5*(f.p||.6));const zw=Math.max(0,o.hw-1)*2,hw=Math.min(1,o.hw);o.c.position.set(a*Math.sin(t/33+o.i)*.55,a*(.5+.35*Math.sin(t/41))+hw*.75*(1-zw)+zw*.35,hw*.5*(1-zw)-zw*1.5);o.c.rotation.set(hw*.62*(1-zw),0,-a*Math.sin(t/33+o.i)*.3);const s=hq<1?Math.exp(-7*hq)*Math.cos(hq*26)*.14:0;o.c.scale.set(.6*(1+s*.6),.6*(1-s),.6*(1+s*.6));
    o.ring.visible=akt;o.rm.opacity=.45+.35*Math.sin(t*.006);if(sh)fx.spur(o.x,1.5,o.z+1,1);
-   let D0=[],st='';if(S.game==='s'){const r=g.res.find(r=>r.p===o.i);if(r){D0=r.d.map((v,i)=>!r.blind||r.out&&r.out[i]?v:0);st=r.blind?'verdeckt, '+r.t0+'. Wurf':rate(r.d,r.full).t+' in '+r.t0}else if(akt){D0=g.throws?g.dice.map(d=>d.out||zeigt?d.v:0):[];st=sh?'schüttelt':zeigt?rate(g.dice.map(d=>d.v),g.full).t+', Wurf '+g.throws:g.shaken?'hat gewürfelt':'ist dran'}else st='wartet';const ch=g.chips[o.i];if(ch)st+=' · '+deck(ch)}
+   let D0=[],st='';if(S.game==='s'){const r=g.res.find(r=>r.p===o.i);if(r){D0=r.d.map((v,i)=>!r.blind||r.out&&r.out[i]?v:0);st=r.blind?'verdeckt, '+r.t0+'. Wurf':S.ansage?rate(r.d,r.full).t+' in '+r.t0:r.t0+(r.t0>1?' Würfe':' Wurf')}else if(akt){D0=g.throws?g.dice.map(d=>d.out||zeigt?d.v:0):[];st=sh?'schüttelt':zeigt?(S.ansage?rate(g.dice.map(d=>d.v),g.full).t+', ':'')+'Wurf '+g.throws:g.shaken?'hat gewürfelt':'ist dran'}else st='wartet';const ch=g.chips[o.i];if(ch)st+=' · '+deck(ch)}
    else st=akt&&g.phase!=='reveal'?f.hoch?'guckt':sh?'schüttelt':'ist dran':g.by===o.i&&g.say?'sagt '+nenn(g.say):'';
    if(!frischDa(leute.get(o.id)))st='ist weg';const n=D0.filter(Boolean).length;let k=0;o.ds.forEach((d,i)=>{d.visible=!!D0[i];if(D0[i]){const aus=S.game==='s'&&(akt?g.dice[i].out:(q=>q&&q.out&&q.out[i])(g.res.find(r=>r.p===o.i)));d.position.x+=((k++-(n-1)/2)*.95-d.position.x)*.3;d.position.z+=((aus?2.35:1.35)-d.position.z)*.2;d.position.y=.37;d.quaternion.setFromUnitVectors(NV[D0[i]],Y)}});
    if(o.s.textContent!==st)o.s.textContent=st;const bl=f.bis>t?f.b:'';if(o.p.textContent!==bl){o.p.textContent=bl;o.p.hidden=!bl}o.e.classList.toggle('akt',akt);
@@ -1393,7 +1411,7 @@ function scene3d(){
    if(q<=0){if(q>-.9&&!o.wa&&!g.shown){o.wa=true;if(on())wackeln(ac,out,ac.currentTime+.05)}if(q>-.75&&!calm){const s=(q+.75)/.75,w=Math.sin(t*.05)*s*.07;o.c.position.set(o.cx+w,Math.abs(Math.sin(t*.031))*s*.12,o.cz);o.c.rotation.z=-w*.35}return}
    if(!o.up){o.up=true;o.ds.forEach(m=>m.visible=true);if(!g.shown){if(on()){heben(ac,out,ac.currentTime,1);o.ds.forEach((_,j)=>schlag(ac,out,ac.currentTime+.12+j*.05,'tisch',.2,1,o.cx*.06))}if(!klang('auf',i))sound(1,900);
      const r=rate(o.x.d,o.x.full),st=r.r>=900?3:r.r>=700?1.6:r.r>=500?1.2:.7;fx.funken(o.cx,.6,o.cz,Math.round(36*st),.75*Math.min(1.5,st),r.r>=700);fx.staub(o.cx,o.cz,26,.7);fx.ring(o.cx,o.cz,5*st);fx.beben(.07*st);
-     if(r.r>=900){blitz();fx.beben(.5);setTimeout(()=>fx.regen(0,0,24),120)}if(r.r>=500)knall(r.t+(r.r>=700?'!':''),r.r>=900?2600:1150,r.r>=900)}}
+     if(r.r>=900){blitz();fx.beben(.5);setTimeout(()=>fx.regen(0,0,24),120)}if(r.r>=500)sagAn(r.t+(r.r>=700?'!':''),r.r>=900?2600:1150,r.r>=900)}}
    const e=Math.min(1,q),z=e*e*(3-2*e),dx=o.cx||.01,dir=o.cz<=0?-1:1;o.c.position.set(o.cx+Math.sign(dx)*z*z*(cols>2?0:7),z*5.5,o.cz+dir*z*z*22);o.c.rotation.x=dir*z*.9;o.c.rotation.z=-Math.sign(dx)*z*.5;o.c.visible=e<1;
    // Rausgelegte fahren kurz mit hoch und legen sich dann neben den Rest
    for(const m of o.ds){const u=m.userData;if(!u.lay)continue;const w=Math.max(0,Math.min(1,(q-.3)/.7)),h=w*w*(3-2*w),z0=Math.min(e,.3),lift=z0*z0*(3-2*z0)*5.5;m.position.lerpVectors(u.top,u.to,h);m.position.y+=lift*(1-h);m.scale.setScalar(.84+.16*h)}

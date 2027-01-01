@@ -149,6 +149,7 @@ button{transition:transform .16s cubic-bezier(.3,1.8,.5,1),background-color .25s
   <div class="pg" data-p="regeln"></div>
   <div class="pg" data-p="mehr">
    <button class="sw" role="switch" data-s="mute"><span><b>Ton</b><small>Jedes Design klingt anders.</small></span><i></i></button>
+   <button class="sw" role="switch" data-s="still"><span><b>Hintergrundklänge</b><small>Leise Stimmung passend zum Design.</small></span><i></i></button>
    <button class="sw" role="switch" data-s="fx"><span><b>Volle Effekte</b><small>Funken, Staub und Stimmung in der Luft. Ausschalten spart Akku.</small></span><i></i></button>
    <button class="sw" role="switch" data-s="nofoes"><span><b>Becher der anderen zeigen</b><small>Klein am oberen Rand, mit den rausgelegten Würfeln.</small></span><i></i></button>
    <button id="full" class="q" hidden>Vollbild</button>
@@ -391,6 +392,7 @@ function setOpen(o){
    g.phase='reveal';const v=g.dice.map(d=>d.v),k=v[0]+v[1];if(!klang('auf',k))sound(1,900);if(k===3)setTimeout(()=>klang('ende'),750);
   }
   if(o)g.seen=true;
+  if(o&&on()&&(g.phase==='reveal'||S.game==='s'&&g.phase==='play'&&g.throws&&!g.ready))heben(ac,out,ac.currentTime+.02);
   if(o&&FX&&lifted()&&!(S.game==='s'&&g.phase!=='play')){ // gutes Ergebnis knallt, aber nur fürs Auge, damit es keiner hört
    let s=.7;if(S.game==='s'){const r=rate(g.dice.map(d=>d.v),g.full);s=r.r>=900?2.6:r.r>=700?1.5:r.r>=500?1.2:.7;if(r.r>=500)knall(r.t+(r.r>=700?'!':''),r.r>=900?2600:1300,r.r>=900);if(r.r>=900)blitz()}
    else if(g.phase==='reveal'){const[a,b]=g.dice.map(d=>d.v).sort((x,y)=>y-x);s=a===2&&b===1?2.6:a===b?1.6:1;knall(a===2&&b===1?'Meier!':a===b?a+'er-Pasch!':''+a+b,s>2?2600:1400,s>2);if(s>2)blitz()}
@@ -421,7 +423,7 @@ function hit(c,to,t,vol,f,len){ // ein Würfel schlägt an: kurzer Klick plus Ho
 function wakeAudio(){
  try{
   if(navigator.audioSession)navigator.audioSession.type='playback'; // auch bei stummgeschaltetem iPhone
-  if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=8;const g=ac.createGain();g.gain.value=1.3;out.connect(g).connect(ac.destination);decode(ac)}
+  if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-13;out.knee.value=10;out.ratio.value=4.5;out.attack.value=.004;out.release.value=.11;const g=ac.createGain(),h=ac.createWaveShaper();g.gain.value=.78;h.curve=Float32Array.from({length:1025},(_,i)=>{const x=(i-512)/512*1.9;return Math.tanh(x)*.97});h.oversample='2x';out.connect(g).connect(h).connect(ac.destination);decode(ac)}
   if(ac.state!=='running')ac.resume().catch(()=>{});
  }catch(e){}
 }
@@ -440,33 +442,14 @@ function cupSim(a,dt,n,emit){
  const N=4,h=dt/N;
  for(let q=0;q<N;q++){
   for(const b of bits)for(let i=0;i<3;i++){b.v[i]=(b.v[i]+a[i]*h)*(1-.8*h);b.p[i]+=b.v[i]*h;
-   if(Math.abs(b.p[i])>BOX[i]){const m=Math.sign(b.p[i]),v=Math.abs(b.v[i]);b.p[i]=m*BOX[i];if(b.v[i]*m>0){b.v[i]*=-.34-.12*Math.random();for(let j=0;j<3;j++)if(j!==i)b.v[j]=v>.13?b.v[j]*.88+(Math.random()-.5)*v*.35:Math.sign(b.v[j])*Math.max(0,Math.abs(b.v[j])-Math.abs(a[i])*.22*h);if(v>.13)emit('xyz'[i]+(m>0?'+':'-'),v,b.p[0]/BOX[0])}}}
+   if(Math.abs(b.p[i])>BOX[i]){const m=Math.sign(b.p[i]),v=Math.abs(b.v[i]);b.p[i]=m*BOX[i];if(b.v[i]*m>0){b.v[i]*=-.34-.12*Math.random();for(let j=0;j<3;j++)if(j!==i)b.v[j]=v>.13?b.v[j]*.88+(Math.random()-.5)*v*.35:Math.sign(b.v[j])*Math.max(0,Math.abs(b.v[j])-Math.abs(a[i])*.22*h);if(v>.07)emit('xyz'[i]+(m>0?'+':'-'),v,b.p[0]/BOX[0])}}}
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=bits[i],B=bits[j],d=[0,1,2].map(k=>B.p[k]-A.p[k]),l=Math.hypot(...d)||1e-4;if(l>=RD*2)continue;
    const u=d.map(x=>x/l),v=[0,1,2].reduce((s,k)=>s+(A.v[k]-B.v[k])*u[k],0),o=(RD*2-l)/2;for(let k=0;k<3;k++){A.p[k]-=u[k]*o;B.p[k]+=u[k]*o}
-   if(v>0){for(let k=0;k<3;k++){A.v[k]-=u[k]*v*.72;B.v[k]+=u[k]*v*.72}if(v>.12)emit('dd',v,(A.p[0]+B.p[0])/2/BOX[0])}}
+   if(v>0){for(let k=0;k<3;k++){A.v[k]-=u[k]*v*.72;B.v[k]+=u[k]*v*.72}if(v>.07)emit('dd',v,(A.p[0]+B.p[0])/2/BOX[0])}}
  }
 }
-// Klang je Aufprallstelle: [Probe, Tonhöhe, Dumpfheit in Hz, Lautstärke, tiefer Ton in Hz]
-const SPOT={'x-':['t',.7,1250,.62],'x+':['t',.84,1600,.62],'y+':['t',.48,640,.95,165],'y-':['t',1.02,3100,.6],'z+':['w',.6,2700,.62],'z-':['t',.62,1150,.6,150],dd:['w',.74,3600,.42]};
 const TON={kneipe:[1,1],future:[1.3,1.7],stein:[.8,2],horn:[1.12,1.6],silvester:[1.08,1.35],casino:[1,1.1],albanien:[.88,.62],ranzig:[.92,.75]};
 const ton=()=>TON[S.theme]||TON.kneipe;
-let hitT={};
-function knock(c,to,t,where,v,pan){
- const [k,rate,cut,vol,low]=SPOT[where],[tr,tc]=ton(),g=Math.min(1,(v/1.5)**1.25)*vol,hard=Math.min(1.5,.7+v*.4); // härter = heller
- play(c,to,t,k,g,rate*tr,cut*tc*hard,pan*.6);
- if(k==='t'&&v>.7)play(c,to,t+.002,'w',g*.22,.55*tr,2300*tc*hard,pan*.6);
- if(low&&v>.6)thump(c,to,t,low*(.92+Math.random()*.16),g*.26,.04);
-}
-function thump(c,to,t,f,vol,len){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.02);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len*2);o.connect(g).connect(to);o.start(t);o.stop(t+len*2+.01)}
-// Aufschlag: Becher auf den Tisch, danach hüpfen und kullern die Würfel darunter aus
-function slam(c,to,t,n=3,force=1,dir=0){
- const f=Math.max(.55,Math.min(1.25,force)),[tr,tc]=ton(),stone=S.theme==='albanien'||S.theme==='stein'?1.5:1;
- thump(c,to,t,118,.3*f,.055);play(c,to,t,'t',.6*f,.7*tr,1900*stone,dir*.3);play(c,to,t+.012,'t',.36*f,.95*tr,2600*stone,-dir*.3);
- for(let i=0;i<n;i++){let q=t+.018+Math.random()*.035,gap=.075+Math.random()*.05+f*.02,v=.95*f*(.8+Math.random()*.4),r=.86+Math.random()*.4,pan=dir*.4+(Math.random()-.5)*.7;
-  for(let k=0;k<11&&v>.03;k++){play(c,to,q,k%3===2?'w':'t',v,(k%3===2?.72:r)*(1+k*.03)*tr,(4200-k*200)*stone,pan);q+=gap;gap*=.72+Math.random()*.15;v*=.68+Math.random()*.13;if(gap<.012)break}
-  for(let k=0,m=2+rnd(3);k<m;k++)play(c,to,q+.03+k*(.028+Math.random()*.03),'t',.2*f/(k+1),1.15*tr,3200*stone,pan)} // letztes Kippeln
- for(let k=1;k<n;k++)play(c,to,t+.05+Math.random()*.16,'w',.24*f,.8*tr,3400*tc,(Math.random()-.5)*.6);
-}
 /* ---------- Klänge je Design: hin = Becher knallt auf den Tisch, auf = Becher geht hoch, muenze = Deckel landet, ende = Verlierer steht fest ---------- */
 const RN=Math.random;let rausch=null;
 function ton1(c,to,t,f0,f1,typ,vol,len,att=.004){const o=c.createOscillator(),g=c.createGain();o.type=typ;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0004,t+len);o.connect(g).connect(to);o.start(t);o.stop(t+len+.02);return o}
@@ -490,7 +473,7 @@ const HZ=n=>440*2**((n-69)/12);
 const LIED=[[76,77,80,81],[83,81,80,77],[80,81,83,84],[83,80,77,76]];
 const zupflauf=(c,to,t,k,v,st=.105)=>LIED[k%4].forEach((n,i)=>{zupf(c,to,t+i*st,HZ(n),v*(i%2?.8:1),.5);if(i%2===0)zupf(c,to,t+i*st+.004,HZ(64),v*.55,.6)});
 const KLAENGE={
- kneipe:{ende:(c,o,t)=>{glas(c,o,t,1480,.16);glas(c,o,t+.035,1890,.13)}},
+ kneipe:{hin:(c,o,t)=>{for(let i=0;i<4;i++)glas(c,o,t+.02+RN()*.16,1300+RN()*900,.035)},muenze:(c,o,t,k)=>{schlag(c,o,t,'tisch',.5,.8+k*.02);rau(c,o,t,.12,.07,'bandpass',1400,600,.9,.002)},ende:(c,o,t)=>{glas(c,o,t,1480,.16);glas(c,o,t+.035,1890,.13)}},
  future:{hin:(c,o,t)=>{ton1(c,o,t,420,46,'sawtooth',.26,.32);ton1(c,o,t,90,38,'sine',.6,.4);rau(c,o,t,.16,.3,'bandpass',6000,400,3)},
   auf:(c,o,t,k)=>{[0,4,7,12,16].forEach((n,i)=>ton1(c,o,t+i*.055,HZ(64+n+k%4*2),HZ(64+n+k%4*2),'square',.13,.13));ton1(c,o,t,300,3200,'sine',.1,.35,.02)},
   muenze:(c,o,t,k)=>{ton1(c,o,t,HZ(83+k%6),HZ(83+k%6),'square',.15,.06);ton1(c,o,t+.055,HZ(88+k%6),HZ(88+k%6),'square',.15,.2)},
@@ -556,16 +539,108 @@ Object.assign(KLAENGE,{
  oktoberfest:{hin:(c,o,t)=>{glas(c,o,t,900,.16);ton1(c,o,t,110,70,'sine',.5,.2)},auf:(c,o,t,k)=>{tuba(c,o,t,[43,45,48,50][k%4],.24,.16);for(const n of[67,71,74])quaek(c,o,t+.17,HZ(n+[0,2,5,0][k%4]),.045,.13)},muenze:(c,o,t,k)=>glas(c,o,t,1350+k%5*120,.13),
   ende:(c,o,t)=>{for(let i=0;i<8;i++){if(i%2===0)tuba(c,o,t+i*.17,[43,38,43,43][i/2],.24,.15);else for(const n of[67,71,74])quaek(c,o,t+i*.17,HZ(n),.04,.1)}reihe(c,o,t,[79,78,79,83,81,79,78,79],.17,(q,f)=>quaek(c,o,q,f,.06,.15));glas(c,o,t+1.4,1100,.2);glas(c,o,t+1.43,1420,.17)}}
 });
+/* ---------- Würfelklang: jeder Aufprall wird aus dem Material gebaut ----------
+   Innen im Becher, am Becherboden, Würfel an Würfel, Würfel auf dem Tisch, Becher auf dem Tisch.
+   Eigenschwingungen [Hz, Stärke, Nachklang in s], dazu der harte Klick und darunter echte Aufnahmen */
+const STOFF={
+ leder:{m:[[215,.5,.03],[390,.6,.024],[760,.6,.017],[1420,.5,.011],[2500,.32,.007]],k:.62,l:7500},
+ filz:{m:[[190,.6,.028],[340,.6,.022],[680,.5,.014],[1250,.3,.009]],k:.36,l:4600},
+ holz:{m:[[310,.5,.045],[540,1,.05],[960,.75,.036],[1720,.5,.024],[3050,.3,.014]],k:.5,l:8500},
+ bambus:{m:[[420,.7,.05],[760,1,.06],[1510,.6,.04],[2620,.4,.024],[4300,.2,.012]],k:.5,l:9500},
+ stein:{m:[[240,.4,.022],[1120,.7,.024],[2380,.8,.022],[4150,.6,.016],[6900,.3,.01]],k:.75,l:13000},
+ glas:{m:[[520,.4,.03],[1850,.6,.045],[3260,.5,.036],[5150,.36,.026],[7900,.22,.018]],k:.55,l:15000},
+ metall:{m:[[330,.6,.06],[840,.6,.055],[1790,.55,.06],[3120,.5,.045],[5300,.35,.03]],k:.6,l:13000},
+ horn:{m:[[290,.7,.04],[640,1,.038],[1240,.7,.028],[2260,.45,.018],[3900,.25,.01]],k:.45,l:9000},
+ plaste:{m:[[260,.4,.026],[540,.8,.026],[1080,.7,.022],[2050,.5,.015],[3700,.3,.009]],k:.5,l:9000},
+ hohl:{m:[[210,.6,.05],[380,.8,.045],[780,.6,.03],[1500,.4,.016]],k:.5,l:5000}};
+// Becher, Tisch und Hall je Design
+const ORT={kneipe:['leder','holz',.2],future:['plaste','metall',.34],stein:['stein','stein',.34],horn:['horn','holz',.26],silvester:['leder','holz',.24],casino:['leder','filz',.15],albanien:['filz','stein',.24],ranzig:['leder','hohl',.2],
+ pirat:['holz','holz',.24],weltraum:['metall','stein',.5],atlantis:['horn','filz',.45],eis:['glas','filz',.34],vulkan:['stein','stein',.4],dschungel:['bambus','filz',.24],aegypten:['stein','filz',.42],western:['leder','holz',.2],halloween:['hohl','holz',.42],weihnacht:['filz','holz',.26],zucker:['plaste','plaste',.2],japan:['holz','filz',.24],baustelle:['metall','stein',.3],bling:['metall','holz',.3],oktoberfest:['leder','holz',.28]};
+const ort=()=>ORT[S.theme]||ORT.kneipe;
+// eine fertige Probe rechnen: Schwingungen plus Klick plus kurzes Rauschen
+function probe(c,M,len,kl,kf,rauh,verst=1){
+ const R=c.sampleRate,n=Math.ceil(R*len),b=c.createBuffer(1,n,R),d=b.getChannelData(0);let lp=0,hp=0,top=0;
+ const P=M.map(([f,g,k])=>({w:6.2832*f*(.95+RN()*.1)/R,g:g*(.65+RN()*.7),k:Math.exp(-1/(k*R*(.85+RN()*.3))),p:RN()*.9,e:1})),a=1-Math.exp(-6.2832*kf/R),ka=Math.exp(-1/(.0016*R)),kb=Math.exp(-1/(.012*R));let e1=kl*2.2,e2=rauh;
+ for(let i=0;i<n;i++){let v=0;for(const q of P){v+=q.g*q.e*Math.sin(q.w*i+q.p);q.e*=q.k}const w=RN()*2-1;lp+=(w-lp)*a;hp+=(lp-hp)*.05;v+=(lp-hp)*(e1+e2);e1*=ka;e2*=kb;v*=Math.min(1,i/(R*.0005))*Math.min(1,(n-i)/(R*.008));d[i]=v;top=Math.max(top,Math.abs(v))}
+ for(let i=0;i<n;i++)d[i]*=verst/top;return b}
+const KNOCH=[[1450,.3,.011],[2900,.6,.009],[4300,.75,.008],[6400,.55,.006],[9300,.3,.004]];
+let satz=null,satzK='';
+function proben(c){const[a,b]=ort(),k=a+b+c.sampleRate;if(k===satzK)return satz;const A=STOFF[a],B=STOFF[b],V=(n,f)=>[...Array(n)].map(f),D=d=>A.m.map(([f,g,q])=>[f*d,g,q]);
+ satzK=k;return satz={
+  wand:V(7,()=>probe(c,[...A.m,...KNOCH.map(([f,g,q])=>[f,g*(.35+A.k*.75),q])],.16,A.k,A.l,.12)),
+  boden:V(5,()=>probe(c,[...A.m.map(([f,g,q],i)=>[f*.72,g*(i<2?1.15:.85),q*1.3]),...KNOCH.slice(0,3).map(([f,g,q])=>[f,g*(.2+A.k*.5),q])],.24,A.k*.8,A.l*.8,.16)),
+  klack:V(8,()=>probe(c,KNOCH,.07,.55,13000,.05)),
+  tisch:V(7,()=>probe(c,[...B.m.map(([f,g,q])=>[f,g*.8,q]),...KNOCH.map(([f,g,q])=>[f*.9,g*(.25+B.k*.5),q])],.2,B.k*.9,B.l,.1)),
+  knall:V(3,()=>probe(c,[[62,.8,.09],[96,1,.075],[158,.8,.055],...KNOCH.slice(0,4).map(([f,g,q])=>[f*.6,g*1.3,q*1.6]),...B.m.map(([f,g,q])=>[f*.62,g*.9,q*1.7]),...D(.85).map(([f,g,q])=>[f,g*.55,q*1.3])],.5,.5+B.k*.5,B.l*.7,.5))}}
+// Wege: im Becher klingt es nach Höhle, auf dem Tisch offen, beides mit etwas Raum
+const WEG=new WeakMap();
+function wege(c,to){let w=WEG.get(c);if(w)return w;
+ const R=c.sampleRate,n=R*.9|0,ir=c.createBuffer(2,n,R);for(let k=0;k<2;k++){const d=ir.getChannelData(k);let lp=0;for(let i=0;i<n;i++){const x=i/R;lp+=((RN()*2-1)-lp)*(.5*Math.exp(-x*5)+.06);d[i]=lp*Math.exp(-x*9)*(x<.006?0:1)}for(const[t,g]of[[.007,.8],[.013,.6],[.021,.5],[.032,.35]])d[(t+k*.0017)*R|0]+=g}
+ const hall=c.createConvolver(),hg=c.createGain(),becher=c.createGain(),p=c.createBiquadFilter(),l=c.createBiquadFilter(),tisch=c.createGain(),unter=c.createBiquadFilter();hall.buffer=ir;hg.gain.value=.25;hall.connect(hg).connect(to);
+ p.type='peaking';p.frequency.value=780;p.Q.value=.8;p.gain.value=3;l.type='highshelf';l.frequency.value=3800;l.gain.value=-1;becher.connect(p).connect(l);l.connect(to);l.connect(hall);tisch.connect(to);tisch.connect(hall);
+ unter.type='lowpass';unter.frequency.value=2400;unter.Q.value=.8;unter.connect(p);
+ w={becher,tisch,unter,hg};WEG.set(c,w);return w}
+let stimmen=0;
+function schlag(c,to,t,art,vol,rate=1,pan=0,weg='tisch'){ // ein Aufprall: lauter heißt auch heller
+ if(stimmen>42&&vol<.35||vol<.004)return;const w=wege(c,to),L=proben(c)[art],s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();w.hg.gain.value=ort()[2];
+ s.buffer=L[RN()*L.length|0];s.playbackRate.value=rate*(.93+RN()*.14);f.type='lowpass';f.frequency.value=Math.min(17000,2400+15000*Math.min(1,vol*1.2));g.gain.value=vol;s.connect(f).connect(g);
+ let e=g;if(c.createStereoPanner){e=c.createStereoPanner();e.pan.value=Math.max(-.85,Math.min(.85,pan));g.connect(e)}e.connect(w[weg]);stimmen++;s.onended=()=>{stimmen--;e.disconnect()};s.start(t)}
+// Stelle im Becher: [Probe, Tonhöhe, Lautstärke, Anteil echte Aufnahme]
+const SPOT={'x-':['wand',.94,.8,'t'],'x+':['wand',1.06,.8,'t'],'y+':['boden',.95,1,'t'],'y-':['wand',1.2,.7,'t'],'z+':['wand',1.12,.75,'w'],'z-':['wand',.86,.8,'t'],dd:['klack',1,.62,'w']};
+let hitT={};
+function knock(c,to,t,where,v,pan){
+ const[art,rate,vol,echt]=SPOT[where],g=Math.min(1,(v/1.55)**1.7)*vol;
+ schlag(c,to,t,art,g*.85,rate,pan*.75,'becher');
+ if(g>.1)play(c,wege(c,to).becher,t,echt,g*(where==='dd'?.6:.5),(where==='dd'?.82:.74)*ton()[0],(2600+8000*g)*Math.min(1.6,ton()[1]),pan*.75);
+ if(g>.5&&art!=='klack')thump(c,to,t,(art==='boden'?105:140)*(.9+RN()*.2),g*.2,.03)}
+function thump(c,to,t,f,vol,len){const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f,t+.025);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len*2);o.connect(g).connect(to);o.start(t);o.stop(t+len*2+.01)}
+// Ein Würfel springt aus: jeder Sprung kürzer und leiser, am Ende kippelt er auf die Seite
+function auslauf(c,to,t,v,gap,pan,weg,r=1){
+ let q=t;for(let k=0;k<12&&v>.025;k++){schlag(c,to,q,'tisch',v,r*(1+k*.018),pan,weg);if(v>.16)play(c,wege(c,to)[weg],q,'t',v*.42,.86*r*ton()[0],2200+6000*v,pan);if(RN()<.3)schlag(c,to,q+.006+RN()*.012,'klack',v*.3,1,pan,weg);q+=gap;gap*=.66+RN()*.18;v*=.6+RN()*.16;pan*=.96;if(gap<.016)break}
+ const m=3+rnd(4);let d=.046+RN()*.02;for(let k=0;k<m;k++){schlag(c,to,q+=d,'tisch',.15*(1-k/m)+.02,1.25*r,pan,weg);d*=.72}return q}
+// Becher knallt auf den Tisch: Wumms, Rand kippt nach, Luft pufft raus, darunter springen die Würfel aus
+function slam(c,to,t,n=3,force=1,dir=0){
+ const f=Math.max(.5,Math.min(1.3,force));
+ schlag(c,to,t,'knall',Math.min(1,.95*f),.95+RN()*.08,dir*.15);thump(c,to,t,74,.7*f,.11);thump(c,to,t+.002,150,.34*f,.05);play(c,to,t+.001,'t',.55*f,.62*ton()[0],2600,dir*.2);
+ schlag(c,to,t+.024+RN()*.014,'knall',.34*f,1.3,-dir*.35-.1);schlag(c,to,t+.06+RN()*.02,'wand',.16*f,.8,dir*.3);
+ rau(c,to,t+.004,.2*f,.16,'lowpass',1500,160,.6,.004);
+ for(let i=0;i<n;i++)auslauf(c,to,t+.014+RN()*.05,f*(.62+RN()*.3),.085+RN()*.055+f*.02,dir*.4+(RN()-.5)*.9,RN()<.5?'unter':'becher',.9+RN()*.25);
+ for(let k=1;k<n;k++)for(let j=0;j<2;j++)schlag(c,to,t+.03+RN()*.24,'klack',(.34-.12*j)*f,.95+RN()*.15,(RN()-.5)*.7,'becher')}
+// Becher geht hoch: Rand löst sich, Luft zieht nach. Klingt immer gleich und verrät nichts
+function heben(c,to,t,v=1){schlag(c,to,t,'wand',.3*v,.78,.1);rau(c,to,t,.2*v,.26,'bandpass',260,1500,.9,.09);ton1(c,to,t,120,210,'sine',.28*v,.09,.012);schlag(c,to,t+.07,'klack',.07*v,.9,-.2)}
+function wackeln(c,to,t,v=1){for(let i=0;i<9;i++){const q=t+i*.068+RN()*.03;schlag(c,to,q,i%3?'klack':'wand',(.1+i*.022)*v,1,(RN()-.5)*.6,'becher');schlag(c,to,q+.02,'tisch',(.05+i*.012)*v,.8,0)}}
+// Dauerklang: Luftzug beim Schwingen, Schaben beim Schieben
+let zug1=null;
+function luftzug(art,v){if(!on())return;const c=ac,t=c.currentTime;if(!zug1){rau(c,out,t,.0001,.01,'lowpass',400,400);zug1={};for(const[k,f,q]of[['luft',520,.8],['schab',1700,1.3]]){const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=rausch;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(out);s.start();zug1[k]={b,g,f}}}
+ const z=zug1[art],p=z.g.gain;p.cancelScheduledValues(t);p.setTargetAtTime(Math.min(1,v)*(art==='luft'?.16:.12),t,.025);p.setTargetAtTime(0,t+.07,.05);z.b.frequency.setTargetAtTime(z.f*(.6+v*1.1),t,.03)}
+/* ---------- Stimmung im Hintergrund, ganz leise: Grundrauschen und ab und zu ein Geräusch ---------- */
+const plopp=(c,o,t,f,v)=>ton1(c,o,t,f,f*2.1,'sine',v,.07,.004),grille=(c,o,t,f,v)=>{for(let k=0;k<3;k++)for(let i=0;i<4;i++)ton1(c,o,t+k*.21+i*.032,f,f,'sine',v,.022,.005)},murmel=(c,o,t,v)=>{let q=t;const f=95+RN()*120,n=4+rnd(6);for(let i=0;i<n;i++){const l=.07+RN()*.13,a=c.createBiquadFilter();a.type='bandpass';a.frequency.value=380+RN()*700;a.Q.value=2.2;a.connect(o);ton1(c,a,q,f*(.9+RN()*.3),f*(.85+RN()*.3),'sawtooth',v,l,.025);q+=l*.9+RN()*.04}};
+const WIND=['bandpass',420,.9,.05,.13],MEER=['lowpass',620,.5,.075,.11],FEUER=['lowpass',340,.6,.07,.5],LEUTE=['bandpass',480,.8,.035,.6],BRUMM=['lowpass',130,1.2,.13,.2];
+const AMBI={
+ kneipe:[LEUTE,(c,o,t)=>{murmel(c,o,t,.07);murmel(c,o,t+.5,.05);if(RN()<.4)glas(c,o,t+RN()*2,1500+RN()*500,.022)}],casino:[LEUTE,(c,o,t)=>{murmel(c,o,t,.05);if(RN()<.5)KLAENGE.casino.muenze(c,o,t+1)}],oktoberfest:[LEUTE,(c,o,t)=>{for(let i=0;i<3;i++)murmel(c,o,t+i*.4,.07);if(RN()<.5)glas(c,o,t+1,1000+RN()*300,.03)}],western:[WIND,(c,o,t)=>{RN()<.5?murmel(c,o,t,.05):grille(c,o,t,3900,.012)}],
+ future:[BRUMM,(c,o,t)=>{for(let i=0;i<4;i++)ton1(c,o,t+i*.09,HZ(76+rnd(5)*3),HZ(76),'square',.006,.05)}],weltraum:[BRUMM,(c,o,t)=>pfiff(c,o,t,600+RN()*900,500+RN()*900,.016,.8)],stein:[FEUER,(c,o,t)=>knister(c,o,t,7,1.6,.07)],horn:[FEUER,(c,o,t)=>knister(c,o,t,6,1.6,.06)],vulkan:[FEUER,(c,o,t)=>{knister(c,o,t,6,1.6,.06);ton1(c,o,t,55,38,'sine',.12,1.2,.3)}],
+ silvester:[WIND,(c,o,t)=>{rau(c,o,t,.05,.5,'lowpass',500,90);rau(c,o,t+.7,.035,.4,'lowpass',600,90)}],albanien:[WIND,(c,o,t)=>grille(c,o,t,4300,.014)],ranzig:[BRUMM,(c,o,t)=>{const x=ton1(c,o,t,190,190,'sawtooth',.02,1.3,.4);x.frequency.setValueCurveAtTime(Float32Array.from({length:30},(_,i)=>195+20*Math.sin(i*.6)+RN()*8),t+.001,1.27);if(RN()<.5)plopp(c,o,t+.6,500,.03)}],
+ pirat:[MEER,(c,o,t)=>{ton1(c,o,t,210+RN()*60,150,'triangle',.02,.5,.2);if(RN()<.3)for(let i=0;i<3;i++)ton1(c,o,t+.5+i*.22,1250,820,'triangle',.016,.17,.03)}],atlantis:[MEER,(c,o,t)=>{for(let i=0;i<4;i++)plopp(c,o,t+RN(),350+RN()*500,.035)}],eis:[WIND,(c,o,t)=>glocke(c,o,t,2400+RN()*1500,.016,1,[1,2.4])],dschungel:[WIND,(c,o,t)=>{RN()<.5?grille(c,o,t,3600,.014):[0,.12,.3].forEach(d=>pfiff(c,o,t+d,1700+RN()*500,2600,.02,.08))}],
+ aegypten:[WIND,(c,o,t)=>RN()<.4&&zupf(c,o,t,HZ([50,57,62][rnd(3)]),.05,1)],halloween:[WIND,(c,o,t)=>{RN()<.5?[0,.45].forEach((d,i)=>ton1(c,o,t+d,390,360,'sine',.03,i?.6:.3,.08)):ton1(c,o,t,240,310,'sawtooth',.007,.9,.4)}],weihnacht:[FEUER,(c,o,t)=>{knister(c,o,t,4,1.4,.05);for(let i=0;i<4;i++)glocke(c,o,t+i*.2,3300,.008,.1,[1,1.4])}],
+ zucker:[null,(c,o,t)=>plopp(c,o,t,600+RN()*500,.03)],japan:[WIND,(c,o,t)=>{plopp(c,o,t,900,.03);if(RN()<.35){ton1(c,o,t+1,640,560,'triangle',.05,.09,.001)}}],baustelle:[BRUMM,(c,o,t)=>{for(let i=0;i<3;i++)glocke(c,o,t+i*.42,900,.016,.12,[1,1.7,2.8])}],bling:[null,(c,o,t)=>glocke(c,o,t,2600+RN()*1500,.014,.8,[1,2.1])]};
+let bett=null,bettK='',bettN=0;
+function stimmung(){
+ const an=on()&&!S.still&&!document.hidden,k=an?S.theme||'kneipe':'';
+ if(k!==bettK){if(bett){const b=bett;b.g.gain.setTargetAtTime(0,ac.currentTime,.25);setTimeout(()=>{if(b.s)b.s.stop();b.g.disconnect()},1400)}bett=null;bettK=k;if(k){const c=ac,g=c.createGain(),d=(AMBI[k]||AMBI.kneipe)[0];g.gain.value=0;g.gain.setTargetAtTime(1,c.currentTime,.8);g.connect(out);bett={g};bettN=c.currentTime+2;
+  if(d){rau(c,g,c.currentTime,.0001,.01,'lowpass',400,400);const s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain(),l=c.createOscillator(),m=c.createGain();s.buffer=rausch;s.loop=true;s.playbackRate.value=.7;f.type=d[0];f.frequency.value=d[1];f.Q.value=d[2];v.gain.value=d[3]*.6;l.frequency.value=d[4];m.gain.value=d[3]*.35;l.connect(m).connect(v.gain);s.connect(f).connect(v).connect(g);s.start();l.start();bett.s={stop(){s.stop();l.stop()}}}}}
+ if(bett&&ac.currentTime>bettN&&!rolling){bettN=ac.currentTime+2.2+RN()*4;try{(AMBI[k]||AMBI.kneipe)[1](ac,bett.g,ac.currentTime+.02)}catch(e){}}}
+setInterval(stimmung,500);
 function klang(was,k=0){const f=(KLAENGE[S.theme]||KLAENGE.kneipe)[was];if(!on())return true;if(!f)return false;try{f(ac,out,ac.currentTime+.005,k)}catch(e){}return true}
 
 let simT=0,power=0,swing=0;
 function feel(x,y,z,dt){ // Beschleunigung, die die Würfel im Becher spüren
- const now=performance.now();if(!canShake()||S.g&&S.g.shaken&&!rolling&&Math.hypot(x,y,z)<13){return}
- power=Math.max(power*.985,Math.hypot(x,y,z)-9.8);if(Math.abs(x)>6)swing=Math.sign(x);
- cupSim([x,y,z],dt,inCup().length,(w,v,pan)=>{if(!on()||now-(hitT[w]||0)<(w==='dd'?16:24))return;hitT[w]=now;knock(ac,out,ac.currentTime,w,v,pan)});
+ const now=performance.now();if(!canShake()||S.g&&S.g.shaken&&!rolling&&Math.hypot(x,y,z)<13)return;
+ const m=Math.max(0,Math.hypot(x,y,z)-9.8);power=Math.max(power*.985,m);if(Math.abs(x)>6)swing=Math.sign(x);if(m>6)luftzug('luft',(m-6)/26);
+ cupSim([x,y,z],dt,inCup().length,(w,v,pan)=>{if(!on()||now-(hitT[w]||0)<(w==='dd'?11:15)&&v<(hitV[w]||0)*1.4)return;hitT[w]=now;hitV[w]=v;knock(ac,out,ac.currentTime+RN()*.006,w,v,pan)});
 }
+let hitV={};
 const on=()=>ac&&ac.state==='running'&&!S.mute;
-function sound(vol,f){if(on())play(ac,out,ac.currentTime,f>=1400?'w':'t',Math.min(1,vol)*.6,f<400?.55:.8,3000)}
+function sound(vol,f){if(on()){const t=ac.currentTime;f>=1400?schlag(ac,out,t,'klack',vol*.5):(schlag(ac,out,t,'tisch',vol*.6),schlag(ac,out,t+.05+RN()*.02,'tisch',vol*.14,1.15))}}
 function kick(m){
  if(!canShake())return;
  E=Math.min(1,E+m);const t=performance.now();
@@ -574,8 +649,8 @@ function kick(m){
  if(rolling&&t-lastHit>45){lastHit=t}
  wake();
 }
-function settle(){const n=inCup().length;rolling=false;E=0;rolled();if(on())slam(ac,out,ac.currentTime,n,.6+power/45,swing);klang('hin');if(FX)FX.boden(Math.min(1.3,.8+power/60));power=0}
-let swx=0,swy=0,ax=0,ay=0;
+function settle(){const n=inCup().length;rolling=false;E=0;rolled();if(live)sperr=true;if(on())slam(ac,out,ac.currentTime,n,.62+power/48,swing);setTimeout(()=>klang('hin'),35);if(FX)FX.boden(Math.min(1.3,.8+power/60));power=0}
+let swx=0,swy=0,ax=0,ay=0,stark=0,sperr=false,still0=0;
 function onMotion(e){
  const a=e.acceleration&&e.acceleration.x!=null?e.acceleration:null,g=e.accelerationIncludingGravity;
  if(!a&&(!g||g.x==null))return;
@@ -583,6 +658,7 @@ function onMotion(e){
  const x=a?a.x:g.x,y=a?a.y:g.y,z=a?a.z:g.z,m=a?Math.hypot(x,y,z):Math.abs(Math.hypot(x,y,z)-9.8);
  if(g&&g.x!=null){const s=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?-1:1;neigX=g.x*s/5;neigY=(g.y*s-4)/6}
  if(!open){swx+=(Math.max(-1,Math.min(1,x/14))-swx)*.35;swy+=(Math.max(-1,Math.min(1,y/14))-swy)*.35;if(m>1.2)wake()}
+ {const n=performance.now(),vor=n-stark;if(m>5.5){stark=n;still0=0}if(sperr){if(m<=5.5||vor<380)return;sperr=false}}
  // Liegt beim Meiern noch ein Wurf drunter oder ist man beim Schocken raus, zählt nur richtiges Hin-und-her-Schütteln, nicht das Weitergeben
  if(S.g&&!rolling&&(S.game==='s'?S.g.safe&&S.g.phase==='play':S.g.phase==='pass'||S.g.phase==='reveal')){
   const n=performance.now();if(m>7){if(pv0&&pv0[0]*x+pv0[1]*y+pv0[2]*z<0)flips.push(n);pv0=[x,y,z]}
@@ -719,7 +795,7 @@ function raus(d,b,z){if(d.out===z)return;if(!darf(d)){if(b){b.classList.remove('
 function wuerfel(d,i){
  const b=el('button',null,'die');b.dataset.i=i;b.setAttribute('aria-label',`Würfel ${d.v}`+(tappable()?d.out?', zurücklegen':', rauslegen':''));let p=null,weg=false;
  b.onpointerdown=e=>{if(p)return;p=[e.clientX,e.clientY,e.pointerId];weg=false;try{b.setPointerCapture(e.pointerId)}catch(x){}};
- b.onpointermove=e=>{if(!p||e.pointerId!==p[2])return;if(!weg&&Math.hypot(e.clientX-p[0],e.clientY-p[1])<9)return;if(d.out&&S.game==='s'&&!tappable())return;if(!weg){weg=true;b.classList.add('zug');sound(.35,1500)}if(FX)FX.zieh(i,e.clientX,e.clientY)};
+ b.onpointermove=e=>{if(!p||e.pointerId!==p[2])return;if(!weg&&Math.hypot(e.clientX-p[0],e.clientY-p[1])<9)return;if(d.out&&S.game==='s'&&!tappable())return;if(!weg){weg=true;b.classList.add('zug');sound(.35,1500)}luftzug('schab',Math.min(1,Math.hypot(e.movementX||0,e.movementY||0)/22));if(FX)FX.zieh(i,e.clientX,e.clientY)};
  b.onpointerup=b.onpointercancel=e=>{if(!p||e.pointerId!==p[2])return;p=null;b.classList.remove('zug');if(!weg)return;setTimeout(()=>weg=false,60);const r=FX?FX.los(i):null;if(r===null)return;if(S.game==='s'&&r!==d.out)raus(d,b,r);else sound(.5,700)};
  b.onclick=()=>{if(weg)return;raus(d,b,!d.out)};return b;
 }
@@ -1135,8 +1211,8 @@ function scene3d(){
   const wide=cam.aspect>1;if(pKey!==g.res||P9.wide!==wide){buildParty(g,t-(g.shown?1e6:0),wide);P9.wide=wide}
   const T=t-pT;let done=true;
   P9.forEach((o,i)=>{const q=(T-1100-i*1700)/750;if(q<1.2)done=false;
-   if(q<=0){if(q>-.75&&!calm){const s=(q+.75)/.75,w=Math.sin(t*.05)*s*.07;o.c.position.set(o.cx+w,Math.abs(Math.sin(t*.031))*s*.12,o.cz);o.c.rotation.z=-w*.35}return}
-   if(!o.up){o.up=true;o.ds.forEach(m=>m.visible=true);if(!g.shown){if(!klang('auf',i))sound(1,900);
+   if(q<=0){if(q>-.9&&!o.wa&&!g.shown){o.wa=true;if(on())wackeln(ac,out,ac.currentTime+.05)}if(q>-.75&&!calm){const s=(q+.75)/.75,w=Math.sin(t*.05)*s*.07;o.c.position.set(o.cx+w,Math.abs(Math.sin(t*.031))*s*.12,o.cz);o.c.rotation.z=-w*.35}return}
+   if(!o.up){o.up=true;o.ds.forEach(m=>m.visible=true);if(!g.shown){if(on()){heben(ac,out,ac.currentTime,1);o.ds.forEach((_,j)=>schlag(ac,out,ac.currentTime+.12+j*.05,'tisch',.2,1,o.cx*.06))}if(!klang('auf',i))sound(1,900);
      const r=rate(o.x.d,o.x.full),st=r.r>=900?3:r.r>=700?1.6:r.r>=500?1.2:.7;fx.funken(o.cx,.6,o.cz,Math.round(36*st),.75*Math.min(1.5,st),r.r>=700);fx.staub(o.cx,o.cz,26,.7);fx.ring(o.cx,o.cz,5*st);fx.beben(.07*st);
      if(r.r>=900){blitz();fx.beben(.5);setTimeout(()=>fx.regen(0,0,24),120)}if(r.r>=500)knall(r.t+(r.r>=700?'!':''),r.r>=900?2600:1150,r.r>=900)}}
    const e=Math.min(1,q),z=e*e*(3-2*e),dx=o.cx||.01,dir=o.cz<=0?-1:1;o.c.position.set(o.cx+Math.sign(dx)*z*z*(cols>2?0:7),z*5.5,o.cz+dir*z*z*22);o.c.rotation.x=dir*z*.9;o.c.rotation.z=-Math.sign(dx)*z*.5;o.c.visible=e<1;
@@ -1202,7 +1278,7 @@ function scene3d(){
   if(!M&&m0>.1&&mz<=.1&&!calm){FX.boden(1.25);klang('hin')}
   props.root.visible=true;props.platz(M||mz>.5?'menu':!open?'zu':(S.game==='s'?'s':'m')+(cam.aspect>1?1:0),t);if(props.frame(t))busy=t+200;if(props.springt(t))busy=Math.max(busy,t+100);
   const up=lifted()&&!M,s=S.game==='s',ease=calm?1:1-Math.exp(-dt*6.5);k+=((up?1:0)-k)*ease;if(!open||Math.abs(k-(up?1:0))<.001)k=up?1:0;
-  if(rolling||E>0){E-=dt*1.7;busy=t+500;if(E<=0){E=0;if(rolling)settle()}}
+  if(rolling||E>0){E-=dt*1.7;still0+=dt;if(rolling&&live&&still0>.3)E=0;busy=t+500;if(E<=0){E=0;if(rolling)settle()}}
   const s0=s,wide=cam.aspect>1;
   if(open&&!M)s0?(wide?C.set(-2.75,0,0):C.set(0,0,-1.5)):(wide?C.set(2.5,0,0):C.set(0,0,2.1));else if(k<.03||M)C.set(0,0,0);
   o0=s0?(wide?C.x+5.6:0):0;oz=s0?(wide?.1:C.z+3.9):0;mt.position.set(o0,.035,oz);
